@@ -204,8 +204,8 @@ def validate_codebook_xml(
     """Validates a DDI-Codebook document and returns a JSON-serializable report.
 
     The validator reuses the existing XML-to-Pydantic parsing and applies
-    declarative rules from the selected validation profile ('recommended',
-    'cdif', 'schema', or a custom YAML profile file).
+    declarative rules from the selected validation profile (any built-in
+    profile discovered in ``profiles/builtin/`` or a custom YAML profile file).
     """
     from .profiles import load_profile, run_profile_rules
 

@@ -2291,7 +2291,7 @@ def analyze_ddic_profile(
 
     Args:
         source: Path to DDI-C XML file, XML Element, or pre-loaded codeBookType.
-        profile: Validation profile to evaluate ('recommended', 'cdif', 'schema', custom YAML, or 'none').
+        profile: Validation profile to evaluate (built-in profile name, custom YAML path, or 'none').
         strict: Treat warnings as errors during validation.
         source_file: Explicit source file name override.
         title: Custom title override.
@@ -2904,7 +2904,16 @@ def analyze_ddic_profile(
 
         # Composite overall quality score (0 - 100)
         base_composite = (study_score * 0.20) + (files_score * 0.20) + (vars_score * 0.35) + (cats_score * 0.25)
-        penalties = (len(errors) * 10.0) + (len(warnings) * 2.0)
+        if qa_assessment.total_rules_checked <= 10:
+            penalties = (len(errors) * 10.0) + (len(warnings) * 2.0)
+        else:
+            unique_err_rules = len({e.get("code") for e in errors})
+            unique_warn_rules = len({w.get("code") for w in warnings})
+            penalties = min(
+                60.0,
+                (unique_err_rules / qa_assessment.total_rules_checked) * 80.0
+                + (unique_warn_rules / qa_assessment.total_rules_checked) * 25.0,
+            )
         overall_score = max(0.0, round(base_composite - penalties, 1))
         qa_assessment.overall_score = overall_score
 

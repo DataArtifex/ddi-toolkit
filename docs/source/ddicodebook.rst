@@ -140,11 +140,13 @@ The DDI-Codebook validation engine decouples base XML Schema conformance from co
 Built-in Profiles
 ^^^^^^^^^^^^^^^^^
 
-The toolkit ships with three built-in profiles:
+Built-in profiles are discovered dynamically from the package ``profiles/builtin/`` directory via ``list_builtin_profiles()``:
 
 * **``recommended``** (*Default*): Archival and FAIR discovery best practices. Missing ``@ID`` attributes on ``<codeBook>`` or ``<fileDscr>`` are flagged as **warnings**, allowing schema-valid documents to pass validation (``valid: True``).
 * **``cdif``**: Readiness checks for conversion to DDI-CDI / CDIF RDF. Flags missing ``@ID`` or missing ``fileDscr`` as **errors** because the CDIF dataset and resource URI generation processes strictly require them.
 * **``schema``**: Pure W3C XML Schema (XSD) conformance. Validates XML well-formedness, tag hierarchy, and data types without extra profile rules.
+* **``ddi-lite``**: Lightweight DDI-Codebook Lite profile covering core recommended elements across ``docDscr``, ``stdyDscr``, ``fileDscr``, and ``dataDscr``, plus ``allowed_elements`` subset checks emitting ``info`` notices for elements outside DDI Lite.
+* **``cessda``**: CESSDA DDI-Codebook Recommendations profile enforcing mandatory and recommended discovery elements, English ``xml:lang`` checks on study titles/abstracts, ISO 3166 ``nation/@abbr`` codes, and ISO 8601 ``@date`` / ``@event`` attributes.
 
 Python API Usage::
 
@@ -178,13 +180,19 @@ Command Line Interface (CLI)::
     # Pure schema validation
     dartfx-ddi ddic-validate mycodebook.xml --profile schema
 
+    # DDI-Codebook Lite profile
+    dartfx-ddi ddic-validate mycodebook.xml --profile ddi-lite
+
+    # CESSDA Recommendations profile
+    dartfx-ddi ddic-validate mycodebook.xml --profile cessda
+
     # Custom YAML profile
     dartfx-ddi ddic-validate mycodebook.xml --profile ./my_archive_profile.yaml
 
 Custom Declarative YAML Profiles
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Institutions and repositories can author custom profiles in declarative YAML. Rules directly support standard metadata requirement levels (``required``, ``recommended``, and ``optional``), repeating context scopes (``context``), and conditional evaluation guards (``when``):
+Institutions and repositories can author custom profiles in declarative YAML. Rules support standard metadata requirement levels (``required``, ``recommended``, and ``optional``), repeating context scopes (``context``), conditional evaluation guards (``when``), language-qualified checks (``lang``), union targets (``|``), and subset allowlists (``allowed_elements``):
 
 * **``required``** (or ``mandatory``): Element/attribute must be present; missing values produce an **error**.
 * **``recommended``**: Best-practice requirement; missing values produce an advisory **warning** (the document remains valid).

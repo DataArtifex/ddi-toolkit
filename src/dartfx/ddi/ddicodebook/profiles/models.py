@@ -19,11 +19,13 @@ class ValidationSeverity(StrEnum):
 
 
 class ValidationProfile(StrEnum):
-    """Standard built-in validation profiles for DDI-Codebook."""
+    """Built-in validation profiles for DDI-Codebook (discovered dynamically via list_builtin_profiles())."""
 
     RECOMMENDED = "recommended"
     CDIF = "cdif"
     SCHEMA = "schema"
+    DDI_LITE = "ddi-lite"
+    CESSDA = "cessda"
 
 
 class ProfileMetadata(BaseModel):
@@ -61,6 +63,10 @@ class ProfileRule(BaseModel):
         default=None,
         description="Optional guard condition on context item; rule is only checked if this target is truthy",
     )
+    lang: str | None = Field(
+        default=None,
+        description="Optional BCP-47 / ISO 639 language prefix required on matching element(s), e.g. 'en'",
+    )
     severity: ValidationSeverity | None = Field(
         default=None,
         description="Issue severity: 'error', 'warning', or 'info' (auto-assigned based on rule if omitted)",
@@ -85,3 +91,14 @@ class ProfileDefinition(BaseModel):
 
     profile: ProfileMetadata
     rules: list[ProfileRule] = Field(default_factory=list)
+    allowed_elements: dict[str, list[str]] | None = Field(
+        default=None,
+        description=(
+            "Optional mapping of parent XPath to allowed child element names; "
+            "populated child elements outside the allowlist emit notices."
+        ),
+    )
+    allowed_elements_severity: ValidationSeverity = Field(
+        default=ValidationSeverity.INFO,
+        description="Severity for elements outside allowed_elements (default: 'info').",
+    )

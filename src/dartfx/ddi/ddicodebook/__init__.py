@@ -46,6 +46,7 @@ from .profiles import (
     ValidationProfile,
     ValidationSeverity,
     get_builtin_profile,
+    list_builtin_profiles,
     load_profile,
     run_profile_rules,
 )
@@ -92,6 +93,7 @@ __all__ = [
     "derive_strategy_path",
     "execute_merge",
     "get_builtin_profile",
+    "list_builtin_profiles",
     "load_profile",
     "run_profile_rules",
     "validate_language_code",

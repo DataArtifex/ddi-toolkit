@@ -19,7 +19,10 @@ from rich.progress import (
 )
 
 from dartfx.ddi.basex.cli import basex_cli
+from dartfx.ddi.ddicodebook.profiles import list_builtin_profiles
 from dartfx.ddi.harmonizer.cli import harmonizer_cli
+
+_BUILTIN_PROFILES_LIST = ", ".join(f"'{p}'" for p in list_builtin_profiles())
 
 app = typer.Typer(
     name="dartfx-ddi",
@@ -374,7 +377,10 @@ def ddic_validate(
         typer.Option(
             "--profile",
             "-p",
-            help="Validation profile: 'recommended' (default), 'schema', 'cdif', or path to a custom YAML profile file",
+            help=(
+                f"Validation profile ({_BUILTIN_PROFILES_LIST}, default: 'recommended'), "
+                "or path to a custom YAML profile file"
+            ),
         ),
     ] = "recommended",
     output: Annotated[
@@ -432,7 +438,7 @@ def ddic_profile(
         typer.Option(
             "--profile",
             "-p",
-            help="Validation profile: 'recommended' (default), 'cdif', 'schema', custom YAML path, or 'none'",
+            help=f"Validation profile ({_BUILTIN_PROFILES_LIST}, default: 'recommended'), custom YAML path, or 'none'",
         ),
     ] = "recommended",
     output: Annotated[
@@ -1445,7 +1451,8 @@ def profile(
             "--profile",
             "-p",
             help=(
-                "[Codebook] Validation profile: 'recommended' (default), 'cdif', 'schema', custom YAML path, or 'none'"
+                f"[Codebook] Validation profile ({_BUILTIN_PROFILES_LIST}, default: 'recommended'), "
+                "custom YAML path, or 'none'"
             ),
         ),
     ] = "recommended",

@@ -1,0 +1,492 @@
+# SPDX-FileCopyrightText: 2026 Data Artifex
+# SPDX-License-Identifier: MIT
+
+profile:
+  id: ddi-lite
+  name: DDI-Codebook Lite
+  description: >
+    Lightweight DDI-Codebook profile based on the DDI Alliance DDI Lite
+    recommended element subset for core data documentation and discovery,
+    with informational notices for elements outside the DDI Lite subset.
+  version: "1.0"
+  target_standard: "DDI-C 2.6"
+
+rules:
+  # ---------------------------------------------------------------------------
+  # 1. Document Description (docDscr)
+  # ---------------------------------------------------------------------------
+  - id: ddilite.docdscr.present
+    target: codeBook/docDscr
+    rule: min_count
+    min_count: 1
+    severity: warning
+    message: "Document Description (docDscr) is recommended by DDI Lite"
+
+  - id: ddilite.docdscr.titl
+    context: codeBook/docDscr
+    target: citation/titlStmt/titl
+    rule: recommended
+    message: "Document title (docDscr/citation/titlStmt/titl) is recommended"
+
+  - id: ddilite.docdscr.idno
+    context: codeBook/docDscr
+    target: citation/titlStmt/IDNo
+    rule: recommended
+    message: "Document identifier (docDscr/citation/titlStmt/IDNo) is recommended"
+
+  - id: ddilite.docdscr.producer
+    context: codeBook/docDscr
+    target: citation/prodStmt/producer
+    rule: recommended
+    message: "Document producer (docDscr/citation/prodStmt/producer) is recommended"
+
+  - id: ddilite.docdscr.proddate
+    context: codeBook/docDscr
+    target: citation/prodStmt/prodDate
+    rule: recommended
+    message: "Document production date (docDscr/citation/prodStmt/prodDate) is recommended"
+
+  - id: ddilite.docdscr.proddate.date
+    context: codeBook/docDscr/citation/prodStmt/prodDate
+    target: "@date"
+    rule: recommended
+    message: "Document prodDate should carry a @date attribute"
+
+  - id: ddilite.docdscr.software.version
+    context: codeBook/docDscr/citation/prodStmt/software
+    target: "@version"
+    rule: recommended
+    message: "Document software element should carry a @version attribute"
+
+  - id: ddilite.docdscr.version
+    context: codeBook/docDscr
+    target: citation/verStmt/version
+    rule: recommended
+    message: "Document version statement (docDscr/citation/verStmt/version) is recommended"
+
+  - id: ddilite.docdscr.version.date
+    context: codeBook/docDscr/citation/verStmt/version
+    target: "@date"
+    rule: recommended
+    message: "Document version should carry a @date attribute"
+
+  # ---------------------------------------------------------------------------
+  # 2. Study Description (stdyDscr)
+  # ---------------------------------------------------------------------------
+  - id: ddilite.stdydscr.titl
+    context: codeBook/stdyDscr
+    target: citation/titlStmt/titl
+    rule: required
+    message: "Study title (stdyDscr/citation/titlStmt/titl) is required"
+
+  - id: ddilite.stdydscr.idno
+    context: codeBook/stdyDscr
+    target: citation/titlStmt/IDNo
+    rule: recommended
+    message: "Study identifier (stdyDscr/citation/titlStmt/IDNo) is recommended"
+
+  - id: ddilite.stdydscr.authenty
+    context: codeBook/stdyDscr
+    target: citation/rspStmt/AuthEnty
+    rule: recommended
+    message: "Study author / principal investigator (AuthEnty) is recommended"
+
+  - id: ddilite.stdydscr.authenty.affiliation
+    context: codeBook/stdyDscr/citation/rspStmt/AuthEnty
+    target: "@affiliation"
+    rule: optional
+    message: "Author affiliation (@affiliation) is recommended when available"
+
+  - id: ddilite.stdydscr.producer
+    context: codeBook/stdyDscr
+    target: citation/prodStmt/producer
+    rule: recommended
+    message: "Study producer (stdyDscr/citation/prodStmt/producer) is recommended"
+
+  - id: ddilite.stdydscr.proddate
+    context: codeBook/stdyDscr
+    target: citation/prodStmt/prodDate
+    rule: recommended
+    message: "Study production date (stdyDscr/citation/prodStmt/prodDate) is recommended"
+
+  - id: ddilite.stdydscr.proddate.date
+    context: codeBook/stdyDscr/citation/prodStmt/prodDate
+    target: "@date"
+    rule: recommended
+    message: "Study prodDate should carry a @date attribute"
+
+  - id: ddilite.stdydscr.copyright
+    context: codeBook/stdyDscr
+    target: citation/prodStmt/copyright
+    rule: optional
+    message: "Study copyright statement is part of DDI Lite"
+
+  - id: ddilite.stdydscr.fundag
+    context: codeBook/stdyDscr
+    target: citation/prodStmt/fundAg
+    rule: optional
+    message: "Funding agency (fundAg) is part of DDI Lite"
+
+  - id: ddilite.stdydscr.distrbtr
+    context: codeBook/stdyDscr
+    target: citation/distStmt/distrbtr
+    rule: recommended
+    message: "Study distributor (stdyDscr/citation/distStmt/distrbtr) is recommended"
+
+  - id: ddilite.stdydscr.distdate
+    context: codeBook/stdyDscr
+    target: citation/distStmt/distDate
+    rule: recommended
+    message: "Study distribution date (distDate) is recommended"
+
+  - id: ddilite.stdydscr.distdate.date
+    context: codeBook/stdyDscr/citation/distStmt/distDate
+    target: "@date"
+    rule: recommended
+    message: "Study distDate should carry a @date attribute"
+
+  - id: ddilite.stdydscr.version
+    context: codeBook/stdyDscr
+    target: citation/verStmt/version
+    rule: recommended
+    message: "Study version (stdyDscr/citation/verStmt/version) is recommended"
+
+  - id: ddilite.stdydscr.version.date
+    context: codeBook/stdyDscr/citation/verStmt/version
+    target: "@date"
+    rule: recommended
+    message: "Study version should carry a @date attribute"
+
+  - id: ddilite.stdydscr.biblcit
+    context: codeBook/stdyDscr
+    target: citation/biblCit
+    rule: recommended
+    message: "Bibliographic citation (biblCit) is recommended"
+
+  - id: ddilite.stdydscr.keyword
+    context: codeBook/stdyDscr
+    target: stdyInfo/subject/keyword
+    rule: recommended
+    message: "Subject keywords (stdyInfo/subject/keyword) are recommended"
+
+  - id: ddilite.stdydscr.abstract
+    context: codeBook/stdyDscr
+    target: stdyInfo/abstract
+    rule: recommended
+    message: "Study abstract (stdyInfo/abstract) is recommended"
+
+  - id: ddilite.stdydscr.timeprd
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/timePrd
+    rule: recommended
+    message: "Time period covered (stdyInfo/sumDscr/timePrd) is recommended"
+
+  - id: ddilite.stdydscr.colldate
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/collDate
+    rule: recommended
+    message: "Data collection dates (stdyInfo/sumDscr/collDate) are recommended"
+
+  - id: ddilite.stdydscr.nation
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/nation
+    rule: recommended
+    message: "Country / nation covered (stdyInfo/sumDscr/nation) is recommended"
+
+  - id: ddilite.stdydscr.geogcover
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/geogCover
+    rule: recommended
+    message: "Geographic coverage (stdyInfo/sumDscr/geogCover) is recommended"
+
+  - id: ddilite.stdydscr.anlyunit
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/anlyUnit
+    rule: recommended
+    message: "Unit of analysis (stdyInfo/sumDscr/anlyUnit) is recommended"
+
+  - id: ddilite.stdydscr.universe
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/universe
+    rule: recommended
+    message: "Study universe (stdyInfo/sumDscr/universe) is recommended"
+
+  - id: ddilite.stdydscr.datakind
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/dataKind
+    rule: recommended
+    message: "Kind of data (stdyInfo/sumDscr/dataKind) is recommended"
+
+  - id: ddilite.stdydscr.timemeth
+    context: codeBook/stdyDscr
+    target: method/dataColl/timeMeth
+    rule: recommended
+    message: "Time method (method/dataColl/timeMeth) is recommended"
+
+  - id: ddilite.stdydscr.datacollector
+    context: codeBook/stdyDscr
+    target: method/dataColl/dataCollector
+    rule: recommended
+    message: "Data collector (method/dataColl/dataCollector) is recommended"
+
+  - id: ddilite.stdydscr.sampproc
+    context: codeBook/stdyDscr
+    target: method/dataColl/sampProc
+    rule: recommended
+    message: "Sampling procedure (method/dataColl/sampProc) is recommended"
+
+  - id: ddilite.stdydscr.collmode
+    context: codeBook/stdyDscr
+    target: method/dataColl/collMode
+    rule: recommended
+    message: "Mode of data collection (method/dataColl/collMode) is recommended"
+
+  - id: ddilite.stdydscr.setavail
+    context: codeBook/stdyDscr
+    target: dataAccs/setAvail
+    rule: recommended
+    message: "Data set availability (dataAccs/setAvail) is recommended"
+
+  - id: ddilite.stdydscr.restrctn
+    context: codeBook/stdyDscr
+    target: dataAccs/useStmt/restrctn
+    rule: recommended
+    message: "Access/use restrictions (dataAccs/useStmt/restrctn) are recommended"
+
+  # ---------------------------------------------------------------------------
+  # 3. File Description (fileDscr)
+  # ---------------------------------------------------------------------------
+  - id: ddilite.filedscr.present
+    target: codeBook/fileDscr
+    rule: min_count
+    min_count: 1
+    severity: warning
+    message: "At least one file description (fileDscr) is recommended"
+
+  - id: ddilite.filedscr.filename
+    context: codeBook/fileDscr
+    target: fileTxt/fileName
+    rule: recommended
+    message: "FileDscr should specify fileTxt/fileName"
+
+  - id: ddilite.filedscr.caseqnty
+    context: codeBook/fileDscr
+    target: fileTxt/dimensns/caseQnty
+    rule: recommended
+    message: "FileDscr should specify case count (dimensns/caseQnty)"
+
+  - id: ddilite.filedscr.varqnty
+    context: codeBook/fileDscr
+    target: fileTxt/dimensns/varQnty
+    rule: recommended
+    message: "FileDscr should specify variable count (dimensns/varQnty)"
+
+  - id: ddilite.filedscr.filetype
+    context: codeBook/fileDscr
+    target: fileTxt/fileType
+    rule: recommended
+    message: "FileDscr should specify file type (fileTxt/fileType)"
+
+  # ---------------------------------------------------------------------------
+  # 4. Data Description (dataDscr)
+  # ---------------------------------------------------------------------------
+  - id: ddilite.datadscr.has_variables
+    target: codeBook/dataDscr/var
+    rule: min_count
+    min_count: 1
+    severity: warning
+    message: "Codebook has no variable descriptions (dataDscr/var)"
+
+  - id: ddilite.var.name_coverage
+    context: codeBook/dataDscr/var
+    target: "@name"
+    rule: min_coverage
+    min_coverage: 100.0
+    severity: error
+    message: "All variables must have a @name attribute"
+
+  - id: ddilite.var.labl_coverage
+    context: codeBook/dataDscr/var
+    target: labl
+    rule: min_coverage
+    min_coverage: 80.0
+    severity: warning
+    message: "Variables should have descriptive labels (labl)"
+
+  - id: ddilite.var.varformat_coverage
+    context: codeBook/dataDscr/var
+    target: varFormat
+    rule: min_coverage
+    min_coverage: 80.0
+    severity: warning
+    message: "Variables should declare format (varFormat)"
+
+  - id: ddilite.var.qstn_coverage
+    context: codeBook/dataDscr/var
+    target: qstn
+    rule: min_coverage
+    min_coverage: 50.0
+    severity: info
+    message: "Variables should include question text (qstn) when applicable"
+
+  - id: ddilite.catgry.catvalu
+    context: codeBook/dataDscr/var/catgry
+    target: catValu
+    rule: recommended
+    message: "Category (catgry) should have a catValu"
+
+  - id: ddilite.catgry.labl
+    context: codeBook/dataDscr/var/catgry
+    target: labl
+    rule: recommended
+    message: "Category (catgry) should have a label (labl)"
+
+# ---------------------------------------------------------------------------
+# Subset Allowlist (DDI Lite highlighted elements; outside elements emit info)
+# ---------------------------------------------------------------------------
+allowed_elements_severity: info
+allowed_elements:
+  codeBook:
+    - docDscr
+    - stdyDscr
+    - fileDscr
+    - dataDscr
+    - otherMat
+  codeBook/docDscr:
+    - citation
+    - notes
+  codeBook/docDscr/citation:
+    - titlStmt
+    - prodStmt
+    - verStmt
+  codeBook/docDscr/citation/titlStmt:
+    - titl
+    - IDNo
+  codeBook/docDscr/citation/prodStmt:
+    - producer
+    - copyright
+    - prodDate
+    - software
+  codeBook/docDscr/citation/verStmt:
+    - version
+    - notes
+  codeBook/stdyDscr:
+    - citation
+    - stdyInfo
+    - method
+    - dataAccs
+    - notes
+  codeBook/stdyDscr/citation:
+    - titlStmt
+    - rspStmt
+    - prodStmt
+    - distStmt
+    - serStmt
+    - verStmt
+    - biblCit
+  codeBook/stdyDscr/citation/titlStmt:
+    - titl
+    - IDNo
+  codeBook/stdyDscr/citation/rspStmt:
+    - AuthEnty
+    - othId
+  codeBook/stdyDscr/citation/prodStmt:
+    - producer
+    - copyright
+    - prodDate
+    - fundAg
+  codeBook/stdyDscr/citation/distStmt:
+    - distrbtr
+    - distDate
+  codeBook/stdyDscr/citation/serStmt:
+    - serName
+  codeBook/stdyDscr/citation/verStmt:
+    - version
+    - notes
+  codeBook/stdyDscr/stdyInfo:
+    - subject
+    - abstract
+    - sumDscr
+    - notes
+  codeBook/stdyDscr/stdyInfo/subject:
+    - keyword
+  codeBook/stdyDscr/stdyInfo/sumDscr:
+    - timePrd
+    - collDate
+    - nation
+    - geogCover
+    - anlyUnit
+    - universe
+    - dataKind
+  codeBook/stdyDscr/method:
+    - dataColl
+    - notes
+  codeBook/stdyDscr/method/dataColl:
+    - timeMeth
+    - dataCollector
+    - sampProc
+    - collMode
+    - sources
+    - weight
+    - cleanOps
+  codeBook/stdyDscr/dataAccs:
+    - setAvail
+    - useStmt
+  codeBook/stdyDscr/dataAccs/setAvail:
+    - collSize
+    - fileQnty
+  codeBook/stdyDscr/dataAccs/useStmt:
+    - restrctn
+  codeBook/fileDscr:
+    - fileTxt
+    - notes
+  codeBook/fileDscr/fileTxt:
+    - fileName
+    - dimensns
+    - fileType
+  codeBook/fileDscr/fileTxt/dimensns:
+    - caseQnty
+    - varQnty
+    - logRecL
+    - recPrCase
+  codeBook/dataDscr:
+    - varGrp
+    - var
+  codeBook/dataDscr/varGrp:
+    - labl
+  codeBook/dataDscr/var:
+    - location
+    - labl
+    - qstn
+    - invalrng
+    - universe
+    - sumStat
+    - txt
+    - catgryGrp
+    - catgry
+    - concept
+    - derivation
+    - varFormat
+    - notes
+  codeBook/dataDscr/var/qstn:
+    - qstnLit
+  codeBook/dataDscr/var/invalrng:
+    - range
+    - item
+    - notes
+  codeBook/dataDscr/var/catgryGrp:
+    - labl
+    - catStat
+  codeBook/dataDscr/var/catgry:
+    - catValu
+    - labl
+    - txt
+    - catStat
+  codeBook/dataDscr/var/derivation:
+    - drvdesc
+  codeBook/otherMat:
+    - labl
+    - txt
+    - notes
+    - table
+    - citation

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
+from pydantic import BaseModel
 
 from .models import (
     ProfileDefinition,
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from ..model import codeBookType
 
 _NCNAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*$")
+BUILTIN_PROFILES_DIR = Path(__file__).parent / "builtin"
 
 
 def is_valid_ncname(value: str) -> bool:
@@ -27,15 +29,26 @@ def is_valid_ncname(value: str) -> bool:
     return bool(_NCNAME_RE.fullmatch(value)) and ":" not in value
 
 
+def list_builtin_profiles() -> list[str]:
+    """Return sorted names of all built-in profiles discovered in the package."""
+    if not BUILTIN_PROFILES_DIR.exists():
+        return []
+    stems = {p.stem for pattern in ("*.yaml", "*.yml") for p in BUILTIN_PROFILES_DIR.glob(pattern) if p.is_file()}
+    return sorted(stems)
+
+
 def get_builtin_profile(name: str) -> ProfileDefinition:
-    """Load a built-in profile by name ('recommended', 'cdif', 'schema')."""
+    """Load a built-in profile by name from the package builtin profiles directory."""
     normalized = name.strip().lower()
-    builtin_dir = Path(__file__).parent / "builtin"
-    file_path = builtin_dir / f"{normalized}.yaml"
+    file_path = BUILTIN_PROFILES_DIR / f"{normalized}.yaml"
+    if not file_path.exists():
+        yml_path = BUILTIN_PROFILES_DIR / f"{normalized}.yml"
+        if yml_path.exists():
+            file_path = yml_path
 
     if not file_path.exists():
-        valid_profiles = [p.stem for p in builtin_dir.glob("*.yaml")]
-        raise ValueError(f"Unknown built-in profile: '{name}'. Available: {', '.join(sorted(valid_profiles))}")
+        valid_profiles = list_builtin_profiles()
+        raise ValueError(f"Unknown built-in profile: '{name}'. Available: {', '.join(valid_profiles)}")
 
     content = file_path.read_text(encoding="utf-8")
     data = yaml.safe_load(content)
@@ -59,16 +72,22 @@ def load_profile(source: ProfileDefinition | str | Path | None) -> ProfileDefini
         normalized = source.strip().lower()
         if normalized in ("none", "null"):
             return get_builtin_profile("schema")
-        if normalized in ("recommended", "cdif", "schema"):
-            return get_builtin_profile(normalized)
 
         path = Path(source)
-        if path.exists() or source.endswith((".yaml", ".yml")):
+        if path.exists() and path.is_file():
             content = path.read_text(encoding="utf-8")
             data = yaml.safe_load(content)
             return ProfileDefinition.model_validate(data)
 
-        # Try built-in if no file matched
+        if normalized in list_builtin_profiles():
+            return get_builtin_profile(normalized)
+
+        if source.endswith((".yaml", ".yml")):
+            content = path.read_text(encoding="utf-8")
+            data = yaml.safe_load(content)
+            return ProfileDefinition.model_validate(data)
+
+        # Fallback to built-in lookup (raises descriptive ValueError listing available profiles)
         return get_builtin_profile(source)
 
     raise TypeError(f"Invalid profile source type: {type(source).__name__}")
@@ -187,6 +206,32 @@ def _is_value_missing(val: Any) -> bool:
     return False
 
 
+def _matches_lang(obj: Any, lang: str, fallback_lang: str | None = None) -> bool:
+    """Check whether an element's xml:lang (or fallback) matches the target language prefix."""
+    obj_lang = getattr(obj, "xml_lang", None) or fallback_lang
+    if not obj_lang:
+        return False
+    ol = str(obj_lang).strip().lower()
+    target = lang.strip().lower()
+    return ol == target or ol.startswith(f"{target}-") or ol.startswith(f"{target}_")
+
+
+def _emit_issue(
+    severity: ValidationSeverity | None,
+    issue: dict[str, str],
+    errors: list[dict[str, str]],
+    warnings: list[dict[str, str]],
+    infos: list[dict[str, str]],
+) -> None:
+    """Route a validation issue to the appropriate severity list."""
+    if severity == ValidationSeverity.ERROR:
+        errors.append(issue)
+    elif severity == ValidationSeverity.WARNING:
+        warnings.append(issue)
+    else:
+        infos.append(issue)
+
+
 def run_profile_rules(
     codebook: codeBookType,
     profile: ProfileDefinition,
@@ -200,6 +245,7 @@ def run_profile_rules(
     warnings: list[dict[str, str]] = []
     infos: list[dict[str, str]] = []
     checked_rules: list[str] = []
+    root_lang: str | None = getattr(codebook, "xml_lang", None)
 
     for rule in profile.rules:
         checked_rules.append(rule.id)
@@ -213,12 +259,14 @@ def run_profile_rules(
         # Handle aggregate min_coverage rules across context items
         if rule.rule == "min_coverage" and rule.min_coverage is not None:
             total_ctx = len(contexts)
+            if total_ctx == 0:
+                continue
             matching_ctx = 0
             for ctx_obj, ctx_loc in contexts:
                 target_results = _resolve_target_values(ctx_obj, rule.target, ctx_loc)
                 if any(not _is_value_missing(tv[0]) for tv in target_results):
                     matching_ctx += 1
-            pct = round((matching_ctx / total_ctx) * 100.0, 1) if total_ctx > 0 else 0.0
+            pct = round((matching_ctx / total_ctx) * 100.0, 1)
             if pct < rule.min_coverage:
                 msg = f"{rule.message} ({pct}% < {rule.min_coverage}%)"
                 issue = {
@@ -226,13 +274,10 @@ def run_profile_rules(
                     "message": msg,
                     "location": rule.context or "codeBook",
                 }
-                if rule.severity == ValidationSeverity.ERROR:
-                    errors.append(issue)
-                elif rule.severity == ValidationSeverity.WARNING:
-                    warnings.append(issue)
-                else:
-                    infos.append(issue)
+                _emit_issue(rule.severity, issue, errors, warnings, infos)
             continue
+
+        rule_type = rule.rule.strip().lower()
 
         for ctx_obj, ctx_loc in contexts:
             # Check conditional guard 'when' if specified
@@ -241,13 +286,43 @@ def run_profile_rules(
                 if not guard_vals or all(_is_value_missing(gv[0]) for gv in guard_vals):
                     continue
 
+            # Handle union targets ("a | b") or language-qualified presence checks
+            if rule_type in ("required", "mandatory", "recommended", "optional") and (
+                rule.lang is not None or "|" in rule.target
+            ):
+                branches = [b.strip() for b in rule.target.split("|") if b.strip()]
+                candidate_items: list[Any] = []
+                first_loc = ctx_loc
+                for branch in branches:
+                    for val, loc in _resolve_target_values(ctx_obj, branch, ctx_loc):
+                        if first_loc == ctx_loc:
+                            first_loc = loc
+                        if isinstance(val, list):
+                            candidate_items.extend(val)
+                        elif val is not None:
+                            candidate_items.append(val)
+
+                non_missing = [item for item in candidate_items if not _is_value_missing(item)]
+                if rule.lang is not None:
+                    passed = any(_matches_lang(item, rule.lang, fallback_lang=root_lang) for item in non_missing)
+                else:
+                    passed = len(non_missing) > 0
+
+                if not passed:
+                    issue = {
+                        "code": rule.id,
+                        "message": rule.message,
+                        "location": first_loc,
+                    }
+                    _emit_issue(rule.severity, issue, errors, warnings, infos)
+                continue
+
             # Resolve targets on this context
             target_results = _resolve_target_values(ctx_obj, rule.target, ctx_loc)
 
             for target_val, target_loc in target_results:
                 violation = False
 
-                rule_type = rule.rule.strip().lower()
                 if rule_type in ("required", "mandatory", "recommended", "optional"):
                     if _is_value_missing(target_val):
                         violation = True
@@ -298,11 +373,29 @@ def run_profile_rules(
                         "message": msg,
                         "location": target_loc,
                     }
-                    if rule.severity == ValidationSeverity.ERROR:
-                        errors.append(issue)
-                    elif rule.severity == ValidationSeverity.WARNING:
-                        warnings.append(issue)
-                    else:
-                        infos.append(issue)
+                    _emit_issue(rule.severity, issue, errors, warnings, infos)
+
+    # Evaluate subset allowlist if defined on the profile
+    if profile.allowed_elements:
+        checked_rules.append("profile.allowed_elements")
+        for parent_path, allowed_children in profile.allowed_elements.items():
+            allowed_norm = {_normalize_name(c) for c in allowed_children}
+            parent_contexts = _resolve_context_elements(codebook, parent_path)
+            for parent_obj, parent_loc in parent_contexts:
+                model_fields = getattr(parent_obj.__class__, "model_fields", {})
+                for field_name in model_fields:
+                    val = getattr(parent_obj, field_name, None)
+                    if val is None:
+                        continue
+                    is_element = isinstance(val, BaseModel) or (
+                        isinstance(val, list) and any(isinstance(x, BaseModel) for x in val)
+                    )
+                    if is_element and _normalize_name(field_name) not in allowed_norm:
+                        issue = {
+                            "code": f"{profile.profile.id}.outside_subset.{field_name}",
+                            "message": f"Element '{field_name}' is outside the {profile.profile.name} subset",
+                            "location": f"{parent_loc}/{field_name}",
+                        }
+                        _emit_issue(profile.allowed_elements_severity, issue, errors, warnings, infos)
 
     return errors, warnings, infos, checked_rules

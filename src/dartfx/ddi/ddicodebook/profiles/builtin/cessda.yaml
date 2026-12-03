@@ -1,0 +1,442 @@
+# SPDX-FileCopyrightText: 2026 Data Artifex
+# SPDX-License-Identifier: MIT
+
+profile:
+  id: cessda
+  name: CESSDA DDI-Codebook Recommendations
+  description: >
+    Mandatory and recommended DDI-Codebook elements and attributes based on
+    the CESSDA CDG Essex recommendations (cessda-rec.pdf) for cross-archive
+    search and discovery, including English language requirements, ISO 3166
+    country codes, and ISO 8601 dates.
+  version: "1.0"
+  target_standard: "DDI-C 2.6"
+
+rules:
+  # ---------------------------------------------------------------------------
+  # 1. Document Description (docDscr)
+  # ---------------------------------------------------------------------------
+  - id: cessda.docdscr.titl
+    target: codeBook/docDscr/citation/titlStmt/titl
+    rule: required
+    message: "Document title (docDscr/citation/titlStmt/titl) is mandatory for CESSDA"
+
+  - id: cessda.docdscr.partitl
+    context: codeBook/docDscr
+    target: citation/titlStmt/parTitl
+    rule: recommended
+    message: "Parallel document title (docDscr/citation/titlStmt/parTitl) is recommended for second language"
+
+  - id: cessda.docdscr.idno
+    target: codeBook/docDscr/citation/titlStmt/IDNo
+    rule: required
+    message: "Document identifier (docDscr/citation/titlStmt/IDNo) is mandatory for CESSDA"
+
+  - id: cessda.docdscr.idno.agency
+    context: codeBook/docDscr/citation/titlStmt/IDNo
+    target: "@agency"
+    rule: recommended
+    message: "Document IDNo should specify @agency attribute"
+
+  - id: cessda.docdscr.producer
+    context: codeBook/docDscr
+    target: citation/prodStmt/producer
+    rule: recommended
+    message: "Document producer (docDscr/citation/prodStmt/producer) is recommended"
+
+  - id: cessda.docdscr.copyright
+    context: codeBook/docDscr
+    target: citation/prodStmt/copyright
+    rule: recommended
+    message: "Document copyright (docDscr/citation/prodStmt/copyright) is recommended"
+
+  - id: cessda.docdscr.proddate
+    target: codeBook/docDscr/citation/prodStmt/prodDate
+    rule: required
+    message: "Document production date (docDscr/citation/prodStmt/prodDate) is mandatory for CESSDA"
+
+  - id: cessda.docdscr.distrbtr
+    context: codeBook/docDscr
+    target: citation/distStmt/distrbtr
+    rule: recommended
+    message: "Document distributor (docDscr/citation/distStmt/distrbtr) is recommended"
+
+  - id: cessda.docdscr.biblcit
+    context: codeBook/docDscr
+    target: citation/biblCit
+    rule: recommended
+    message: "Document bibliographic citation (docDscr/citation/biblCit) is recommended"
+
+  # 1.4 docSrc (evaluated only when docSrc is present)
+  - id: cessda.docsrc.titl
+    context: codeBook/docDscr/docSrc
+    target: citation/titlStmt/titl
+    rule: recommended
+    message: "Source document title (docSrc/citation/titlStmt/titl) is recommended"
+
+  - id: cessda.docsrc.idno
+    context: codeBook/docDscr/docSrc
+    target: citation/titlStmt/IDNo
+    rule: recommended
+    message: "Source document identifier (docSrc/citation/titlStmt/IDNo) is recommended"
+
+  - id: cessda.docsrc.authenty
+    context: codeBook/docDscr/docSrc
+    target: citation/rspStmt/AuthEnty
+    rule: recommended
+    message: "Source document author (docSrc/citation/rspStmt/AuthEnty) is recommended"
+
+  - id: cessda.docsrc.producer
+    context: codeBook/docDscr/docSrc
+    target: citation/prodStmt/producer
+    rule: recommended
+    message: "Source document producer (docSrc/citation/prodStmt/producer) is recommended"
+
+  - id: cessda.docsrc.copyright
+    context: codeBook/docDscr/docSrc
+    target: citation/prodStmt/copyright
+    rule: recommended
+    message: "Source document copyright (docSrc/citation/prodStmt/copyright) is recommended"
+
+  # ---------------------------------------------------------------------------
+  # 2. Study Description (stdyDscr) — Mandatory
+  # ---------------------------------------------------------------------------
+  - id: cessda.stdydscr.titl
+    target: codeBook/stdyDscr/citation/titlStmt/titl
+    rule: required
+    message: "Study title (stdyDscr/citation/titlStmt/titl) is mandatory in original language"
+
+  - id: cessda.stdydscr.titl.english
+    context: codeBook/stdyDscr
+    target: citation/titlStmt/titl | citation/titlStmt/parTitl
+    lang: en
+    rule: recommended
+    message: "An English study title (titl or parTitl with xml:lang='en') is expected for CESSDA discovery"
+
+  - id: cessda.stdydscr.idno
+    target: codeBook/stdyDscr/citation/titlStmt/IDNo
+    rule: required
+    message: "Study identifier (stdyDscr/citation/titlStmt/IDNo) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.idno.agency
+    context: codeBook/stdyDscr/citation/titlStmt/IDNo
+    target: "@agency"
+    rule: required
+    message: "Study IDNo must specify an @agency attribute"
+
+  - id: cessda.stdydscr.authenty
+    target: codeBook/stdyDscr/citation/rspStmt/AuthEnty
+    rule: required
+    message: "Study author / principal investigator (AuthEnty) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.authenty.affiliation
+    context: codeBook/stdyDscr/citation/rspStmt/AuthEnty
+    target: "@affiliation"
+    rule: recommended
+    message: "Author affiliation (@affiliation) is recommended"
+
+  - id: cessda.stdydscr.distrbtr
+    target: codeBook/stdyDscr/citation/distStmt/distrbtr
+    rule: required
+    message: "Study distributor (stdyDscr/citation/distStmt/distrbtr) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.sername
+    context: codeBook/stdyDscr
+    target: citation/serStmt/serName
+    rule: recommended
+    message: "Series name (serStmt/serName) is expected if the study belongs to a series"
+
+  - id: cessda.stdydscr.sername.abbr
+    context: codeBook/stdyDscr/citation/serStmt/serName
+    target: "@abbr"
+    rule: required
+    message: "Series name (serName) must specify an @abbr attribute"
+
+  - id: cessda.stdydscr.version
+    target: codeBook/stdyDscr/citation/verStmt/version
+    rule: required
+    message: "Study version (stdyDscr/citation/verStmt/version) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.abstract
+    target: codeBook/stdyDscr/stdyInfo/abstract
+    rule: required
+    message: "Study abstract (stdyDscr/stdyInfo/abstract) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.abstract.english
+    context: codeBook/stdyDscr
+    target: stdyInfo/abstract
+    lang: en
+    rule: required
+    message: "An English study abstract (abstract with xml:lang='en') is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.timeprd
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/timePrd
+    rule: recommended
+    message: "Time period (stdyInfo/sumDscr/timePrd) is expected when applicable"
+
+  - id: cessda.stdydscr.timeprd.event
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/timePrd
+    target: "@event"
+    rule: pattern
+    pattern: "^(start|end|single)$"
+    message: "timePrd/@event should be 'start', 'end', or 'single'"
+
+  - id: cessda.stdydscr.timeprd.date
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/timePrd
+    target: "@date"
+    rule: required
+    message: "timePrd must specify an ISO @date attribute"
+
+  - id: cessda.stdydscr.timeprd.date_iso
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/timePrd
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    message: "timePrd/@date must follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: cessda.stdydscr.colldate
+    target: codeBook/stdyDscr/stdyInfo/sumDscr/collDate
+    rule: required
+    message: "Collection date (stdyInfo/sumDscr/collDate) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.colldate.event
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/collDate
+    target: "@event"
+    rule: pattern
+    pattern: "^(start|end|single)$"
+    message: "collDate/@event should be 'start', 'end', or 'single'"
+
+  - id: cessda.stdydscr.colldate.date
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/collDate
+    target: "@date"
+    rule: required
+    message: "collDate must specify an ISO @date attribute"
+
+  - id: cessda.stdydscr.colldate.date_iso
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/collDate
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    message: "collDate/@date must follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: cessda.stdydscr.nation
+    target: codeBook/stdyDscr/stdyInfo/sumDscr/nation
+    rule: required
+    message: "Country / nation (stdyInfo/sumDscr/nation) is mandatory for CESSDA"
+
+  - id: cessda.stdydscr.nation.abbr
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/nation
+    target: "@abbr"
+    rule: required
+    message: "nation element must specify an ISO 3166 @abbr attribute"
+
+  - id: cessda.stdydscr.nation.abbr_iso3166
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/nation
+    target: "@abbr"
+    rule: pattern
+    pattern: "^[A-Z]{2,3}$"
+    message: "nation/@abbr must be an uppercase ISO 3166 country code (e.g. 'FI', 'GB', 'FIN')"
+
+  - id: cessda.stdydscr.weight
+    context: codeBook/stdyDscr
+    target: method/dataColl/weight
+    rule: recommended
+    message: "Weighting criteria (method/dataColl/weight) are expected when applicable"
+
+  # ---------------------------------------------------------------------------
+  # 2. Study Description (stdyDscr) — Recommended
+  # ---------------------------------------------------------------------------
+  - id: cessda.stdydscr.producer
+    context: codeBook/stdyDscr
+    target: citation/prodStmt/producer
+    rule: recommended
+    message: "Study producer (stdyDscr/citation/prodStmt/producer) is recommended"
+
+  - id: cessda.stdydscr.copyright
+    context: codeBook/stdyDscr
+    target: citation/prodStmt/copyright
+    rule: recommended
+    message: "Study copyright statement is recommended"
+
+  - id: cessda.stdydscr.biblcit
+    context: codeBook/stdyDscr
+    target: citation/biblCit
+    rule: recommended
+    message: "Study bibliographic citation (biblCit) is recommended"
+
+  - id: cessda.stdydscr.keyword
+    context: codeBook/stdyDscr
+    target: stdyInfo/subject/keyword
+    rule: recommended
+    message: "Subject keywords (stdyInfo/subject/keyword; ELSST mapped) are recommended"
+
+  - id: cessda.stdydscr.keyword.vocab
+    context: codeBook/stdyDscr/stdyInfo/subject/keyword
+    target: "@vocab"
+    rule: recommended
+    message: "keyword should specify @vocab (e.g. ELSST)"
+
+  - id: cessda.stdydscr.keyword.vocaburi
+    context: codeBook/stdyDscr/stdyInfo/subject/keyword
+    target: "@vocabURI"
+    rule: recommended
+    message: "keyword should specify @vocabURI"
+
+  - id: cessda.stdydscr.topcclas
+    context: codeBook/stdyDscr
+    target: stdyInfo/subject/topcClas
+    rule: recommended
+    message: "Topic classification (stdyInfo/subject/topcClas) is recommended"
+
+  - id: cessda.stdydscr.topcclas.vocab
+    context: codeBook/stdyDscr/stdyInfo/subject/topcClas
+    target: "@vocab"
+    rule: recommended
+    message: "topcClas should specify @vocab"
+
+  - id: cessda.stdydscr.topcclas.vocaburi
+    context: codeBook/stdyDscr/stdyInfo/subject/topcClas
+    target: "@vocabURI"
+    rule: recommended
+    message: "topcClas should specify @vocabURI"
+
+  - id: cessda.stdydscr.geogcover
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/geogCover
+    rule: recommended
+    message: "Geographic coverage (stdyInfo/sumDscr/geogCover) is recommended"
+
+  - id: cessda.stdydscr.anlyunit
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/anlyUnit
+    rule: recommended
+    message: "Unit of analysis (stdyInfo/sumDscr/anlyUnit) is recommended"
+
+  - id: cessda.stdydscr.universe
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/universe
+    rule: recommended
+    message: "Study universe (stdyInfo/sumDscr/universe) is recommended"
+
+  - id: cessda.stdydscr.timemeth
+    context: codeBook/stdyDscr
+    target: method/dataColl/timeMeth
+    rule: recommended
+    message: "Time method (method/dataColl/timeMeth) is recommended"
+
+  - id: cessda.stdydscr.datacollector
+    context: codeBook/stdyDscr
+    target: method/dataColl/dataCollector
+    rule: recommended
+    message: "Data collector (method/dataColl/dataCollector) is recommended"
+
+  - id: cessda.stdydscr.sampproc
+    context: codeBook/stdyDscr
+    target: method/dataColl/sampProc
+    rule: recommended
+    message: "Sampling procedure (method/dataColl/sampProc) is recommended"
+
+  - id: cessda.stdydscr.collmode
+    context: codeBook/stdyDscr
+    target: method/dataColl/collMode
+    rule: recommended
+    message: "Collection mode (method/dataColl/collMode) is recommended"
+
+  - id: cessda.stdydscr.accsplac
+    context: codeBook/stdyDscr
+    target: dataAccs/setAvail/accsPlac
+    rule: recommended
+    message: "Access place / repository URI (dataAccs/setAvail/accsPlac) is recommended"
+
+  - id: cessda.stdydscr.avlstatus
+    context: codeBook/stdyDscr
+    target: dataAccs/setAvail/avlStatus
+    rule: recommended
+    message: "Availability status (dataAccs/setAvail/avlStatus) is recommended"
+
+  - id: cessda.stdydscr.collsize
+    context: codeBook/stdyDscr
+    target: dataAccs/setAvail/collSize
+    rule: recommended
+    message: "Collection size (dataAccs/setAvail/collSize) is recommended"
+
+  - id: cessda.stdydscr.restrctn
+    context: codeBook/stdyDscr
+    target: dataAccs/useStmt/restrctn
+    rule: recommended
+    message: "Access/use restrictions (dataAccs/useStmt/restrctn) are recommended"
+
+  # ---------------------------------------------------------------------------
+  # 3. File Description (fileDscr)
+  # ---------------------------------------------------------------------------
+  - id: cessda.filedscr.filename
+    context: codeBook/fileDscr
+    target: fileTxt/fileName
+    rule: required
+    message: "FileDscr must specify fileTxt/fileName"
+
+  - id: cessda.filedscr.caseqnty
+    context: codeBook/fileDscr
+    target: fileTxt/dimensns/caseQnty
+    rule: recommended
+    message: "FileDscr should specify case count (dimensns/caseQnty)"
+
+  - id: cessda.filedscr.varqnty
+    context: codeBook/fileDscr
+    target: fileTxt/dimensns/varQnty
+    rule: recommended
+    message: "FileDscr should specify variable count (dimensns/varQnty)"
+
+  # ---------------------------------------------------------------------------
+  # 4. Data Description (dataDscr)
+  # ---------------------------------------------------------------------------
+  - id: cessda.datadscr.has_variables
+    target: codeBook/dataDscr/var
+    rule: min_count
+    min_count: 1
+    severity: error
+    message: "Codebook must include variable descriptions (dataDscr/var)"
+
+  - id: cessda.var.labl_coverage
+    context: codeBook/dataDscr/var
+    target: labl
+    rule: min_coverage
+    min_coverage: 100.0
+    severity: error
+    message: "All variables must have a label (labl)"
+
+  - id: cessda.datadscr.vargrp
+    target: codeBook/dataDscr/varGrp
+    rule: recommended
+    message: "Variable groups (dataDscr/varGrp) are recommended"
+
+  - id: cessda.vargrp.labl
+    context: codeBook/dataDscr/varGrp
+    target: labl
+    rule: recommended
+    message: "Variable group (varGrp) should have a label (labl)"
+
+  - id: cessda.var.qstn_coverage
+    context: codeBook/dataDscr/var
+    target: qstn
+    rule: min_coverage
+    min_coverage: 50.0
+    severity: warning
+    message: "Variables should include question text (qstn)"
+
+  - id: cessda.var.sumstat_coverage
+    context: codeBook/dataDscr/var
+    target: sumStat
+    rule: min_coverage
+    min_coverage: 50.0
+    severity: warning
+    message: "Variables should include summary statistics (sumStat)"
+
+  - id: cessda.var.verstmt_coverage
+    context: codeBook/dataDscr/var
+    target: verStmt
+    rule: min_coverage
+    min_coverage: 50.0
+    severity: info
+    message: "Variables may include version statements (verStmt)"

@@ -258,9 +258,13 @@ The validation engine separates base XML Schema conformance from workflow-specif
 Built-in Profiles
 ~~~~~~~~~~~~~~~~~
 
+Built-in profiles are discovered dynamically via ``list_builtin_profiles()``:
+
 * **``recommended``** (*Default*): Archival and FAIR discovery best practices. Missing non-essential attributes (such as ``@ID`` on ``<codeBook>`` or ``<fileDscr>``) are flagged as **warnings**, allowing schema-valid documents to pass.
 * **``cdif``**: Readiness checks for conversion to DDI-CDI / CDIF RDF. Enforces mandatory ``@ID`` attributes on studies and data files because CDIF URI minting strictly requires them.
 * **``schema``**: Pure W3C XML Schema (XSD) conformance without extra opinionated business rules.
+* **``ddi-lite``**: DDI-Codebook Lite recommended element subset with ``info`` notices for elements outside the subset.
+* **``cessda``**: CESSDA DDI-Codebook Recommendations with mandatory/recommended checks, English ``xml:lang`` checks, and ISO 3166/8601 pattern validation.
 
 Custom Declarative YAML Profiles
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -397,7 +401,7 @@ CLI Options Reference
      - Comma-separated output formats: ``md``, ``json``, ``html``, or ``all``. Default: ``md``.
    * - ``--profile``
      - ``-p``
-     - Validation profile: ``recommended`` (default), ``cdif``, ``schema``, or custom YAML path.
+     - Validation profile (built-in profiles discovered dynamically, e.g. ``recommended``, ``cdif``, ``schema``, ``ddi-lite``, ``cessda``; or custom YAML path).
    * - ``--output``
      - ``-o``
      - Explicit output file path or base name.

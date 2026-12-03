@@ -10,7 +10,7 @@ from .models import (
     ValidationProfile,
     ValidationSeverity,
 )
-from .runner import get_builtin_profile, load_profile, run_profile_rules
+from .runner import get_builtin_profile, list_builtin_profiles, load_profile, run_profile_rules
 
 __all__ = [
     "ProfileDefinition",
@@ -19,6 +19,7 @@ __all__ = [
     "ValidationProfile",
     "ValidationSeverity",
     "get_builtin_profile",
+    "list_builtin_profiles",
     "load_profile",
     "run_profile_rules",
 ]
