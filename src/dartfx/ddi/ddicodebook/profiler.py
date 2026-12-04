@@ -2584,10 +2584,9 @@ def analyze_ddic_profile(
                 sumstat_types[sst] = sumstat_types.get(sst, 0) + 1
 
         # Format
-        has_fmt = bool(v.varFormat and v.varFormat.type)
-        if has_fmt:
+        if v.varFormat and v.varFormat.type:
             has_format_cnt += 1
-            fmt_k = str(v.varFormat.type or "other").lower()
+            fmt_k = str(v.varFormat.type).lower()
             format_types_dist[fmt_k] = format_types_dist.get(fmt_k, 0) + 1
 
         # Location

@@ -315,6 +315,8 @@ class baseElementType(BaseModel):
             attrib_norm = attrib
             if attrib.startswith("{http://www.w3.org/XML/1998/namespace}"):
                 attrib_norm = f"xml:{attrib.split('}', 1)[1]}"
+            elif attrib == "xml-lang":
+                attrib_norm = "xml:lang"
             elif "}" in attrib:
                 attrib_norm = attrib.split("}", 1)[1]
 
@@ -863,7 +865,25 @@ class codeBookType(baseElementType):
         Path(file).write_text(xml_str, encoding=encoding)
 
     # HELPERS
-    def get_abstract(self) -> str:
+    def get_id(self) -> str | None:
+        """Returns the codebook @ID or the first study IDNo if @ID is missing."""
+        if self.id and str(self.id).strip():
+            return str(self.id).strip()
+        if self.stdyDscr and self.stdyDscr[0].citation:
+            cit = self.stdyDscr[0].citation[0]
+            if cit.titlStmt and cit.titlStmt.IDNo:
+                for idno in cit.titlStmt.IDNo:
+                    if idno.content and str(idno.content).strip():
+                        return str(idno.content).strip()
+        return None
+
+    def extract_metadata(self) -> Any:
+        """Extracts a canonical, version-neutral ``CodebookMetadata`` summary."""
+        from .extract import extract_codebook_metadata
+
+        return extract_codebook_metadata(self)
+
+    def get_abstract(self) -> str | None:
         """Returns the abstract from the study description if it exists."""
         value = None
         if self.stdyDscr:
@@ -872,10 +892,10 @@ class codeBookType(baseElementType):
                 stdyInfo = stdyDscr.stdyInfo[0]
                 if stdyInfo.abstract:
                     abstract = stdyInfo.abstract[0]
-                    value = str(abstract.content)
-        return value  # type: ignore
+                    value = str(abstract.content) if abstract.content is not None else None
+        return value
 
-    def get_alternate_title(self) -> str:
+    def get_alternate_title(self) -> str | None:
         """Returns the alternate title from the study description if it exists."""
         value = None
         if self.stdyDscr:
@@ -886,8 +906,8 @@ class codeBookType(baseElementType):
                     titlStmt = citation.titlStmt
                     if titlStmt.altTitl:
                         altTitle = titlStmt.altTitl[0]
-                        value = str(altTitle.content)
-        return value  # type: ignore
+                        value = str(altTitle.content) if altTitle.content is not None else None
+        return value
 
     def get_data_dictionary(
         self,
@@ -997,7 +1017,7 @@ class codeBookType(baseElementType):
             value[file["id"]] = file
         return value  # type: ignore
 
-    def get_title(self) -> str:
+    def get_title(self) -> str | None:
         """Returns the title of the study."""
         value = None
         if self.stdyDscr:
@@ -1008,10 +1028,10 @@ class codeBookType(baseElementType):
                     titlStmt = citation.titlStmt
                     if hasattr(titlStmt, "titl") and titlStmt.titl:
                         titl = titlStmt.titl
-                        value = str(titl.content)
-        return value  # type: ignore
+                        value = str(titl.content) if titl.content is not None else None
+        return value
 
-    def get_subtitle(self) -> str:
+    def get_subtitle(self) -> str | None:
         """Returns the subtitle of the study."""
         value = None
         if self.stdyDscr:
@@ -1022,25 +1042,49 @@ class codeBookType(baseElementType):
                     titlStmt = citation.titlStmt
                     if titlStmt.subTitl:
                         subtitl = titlStmt.subTitl[0]
-                        value = str(subtitl.content)
-        return value  # type: ignore
+                        value = str(subtitl.content) if subtitl.content is not None else None
+        return value
 
     def search_variables(
         self,
+        file_id: str | None = None,
+        name: str | None = None,
+        label: str | None = None,
+        has_catgry: bool | None = None,
+        has_qstn: bool | None = None,
+        *,
         _file_id: str | None = None,
         _name: str | None = None,
         _label: str | None = None,
         _has_catgry: bool | None = None,
         _has_qstn: bool | None = None,
-    ):
-        """
-        Search variables in the codebook
-        """
-        vars = []
+    ) -> list[varType]:
+        """Search variables in the codebook with optional filtering."""
+        eff_file_id = file_id if file_id is not None else _file_id
+        eff_name = name if name is not None else _name
+        eff_label = label if label is not None else _label
+        eff_has_catgry = has_catgry if has_catgry is not None else _has_catgry
+        eff_has_qstn = has_qstn if has_qstn is not None else _has_qstn
+
+        vars_out: list[varType] = []
         for dataDscr in self.dataDscr:
             for var in dataDscr.var:
-                vars.append(var)
-        return vars
+                if eff_file_id:
+                    var_files = var.files.split() if var.files else []
+                    if eff_file_id not in var_files:
+                        continue
+                if eff_name and (not var.name or eff_name.lower() not in var.name.lower()):
+                    continue
+                if eff_label:
+                    lbl = var.get_label() or ""
+                    if eff_label.lower() not in lbl.lower():
+                        continue
+                if eff_has_catgry is not None and bool(var.catgry) != eff_has_catgry:
+                    continue
+                if eff_has_qstn is not None and bool(var.qstn) != eff_has_qstn:
+                    continue
+                vars_out.append(var)
+        return vars_out
 
 
 class codingInstructionsType(baseElementType):
@@ -2039,15 +2083,74 @@ class varType(baseElementType):
         # TODO: compute checksum for catgry
         return ""
 
-    def get_label(self):
-        value = None
+    def get_label(self) -> str | None:
         if self.labl:
             labl = self.labl[0]
-            value = str(labl.content)
-        return value
+            if labl.content is not None:
+                return str(labl.content)
+        return None
 
-    def get_name(self):
+    def get_name(self) -> str | None:
         return self.name
+
+    def get_summary_stats(self) -> dict[str, int | float]:
+        """Return non-empty numeric summary statistics keyed by stat type."""
+        from .extract import _clean_text, _content, _parse_number
+
+        stats: dict[str, int | float] = {}
+        for st in self.sumStat or []:
+            st_type = _clean_text(getattr(st, "otherType", None) if st.type == "other" else st.type) or "stat"
+            num_val = _parse_number(_content(st))
+            if num_val is not None:
+                stats[st_type] = num_val
+        return stats
+
+    def get_categories(self, include_missing: bool = True) -> list[dict[str, Any]]:
+        """Return normalized category dictionaries for this variable."""
+        from .extract import _content, _first_content, _parse_number
+
+        cats: list[dict[str, Any]] = []
+        for cat in self.catgry or []:
+            if not include_missing and cat.is_missing:
+                continue
+            val = _content(cat.catValu)
+            if val is None:
+                continue
+            lbl = _first_content(cat.labl)
+            freq: int | float | None = None
+            for cs in cat.catStat or []:
+                if cs.type in (None, "freq", "vald"):
+                    parsed = _parse_number(_content(cs))
+                    if parsed is not None:
+                        freq = parsed
+                        break
+            cats.append(
+                {
+                    "value": val,
+                    "label": lbl,
+                    "frequency": freq,
+                    "is_missing": bool(cat.is_missing),
+                }
+            )
+        return cats
+
+    def get_question_text(self) -> str | None:
+        """Return combined question literal text (pre/literal/post) if present."""
+        from .extract import _first_content
+
+        parts: list[str] = []
+        for q in self.qstn or []:
+            for attr in ("preQTxt", "qstnLit", "postQTxt"):
+                val = _first_content(getattr(q, attr, None))
+                if val:
+                    parts.append(val)
+        return " ".join(parts) if parts else None
+
+    def get_data_type(self) -> str:
+        """Return canonical data type inferred from ``varFormat``, ``intrvl``, and ``dcml``."""
+        from .extract import _infer_ddi_var_data_type
+
+        return _infer_ddi_var_data_type(self)
 
 
 class varFormatType(simpleTextType):
