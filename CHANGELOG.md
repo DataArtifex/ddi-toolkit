@@ -28,6 +28,8 @@ All notable changes to this project are documented in this file.
 - Renamed CLI commands for consistent hyphenation: `ddici18nmerge` to `ddic-i18nmerge` and `ddicvalidate` to `ddic-validate`.
 
 ### Fixed
+- **DDI-Codebook `vocabURI` XML Attribute Parsing**:
+  - Normalized standard DDI-Codebook `vocabURI` XML attribute to `conceptType.vocabUri` in `ddicodebook.model.from_xml_element()` (with unit test coverage).
 - **Inherited DDI Property Discovery Across Class MRO**:
   - Updated `baseElementType.get_annotations()` to traverse the class MRO (`__mro__`), ensuring derived classes (`relMatType`, `anlyUnitType`, `timeMethType`, `notesType`, etc.) inherit DDI child element annotations declared on base types.
 
