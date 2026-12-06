@@ -378,3 +378,6 @@ ModelManifest.xml
 # This must be at the END of the file because gitignore uses last-match-wins,
 # and the generic 'build/' rule above would otherwise override these negations.
 !specifications/**/build/
+
+# DDI-L 3.3 generated HTML documentation bundle (50MB)
+specifications/ddi-lifecycle-3.3/FieldLevelDocumentation/

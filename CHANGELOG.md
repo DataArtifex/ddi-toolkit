@@ -2,9 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-06
 
 ### Added
+- **Direct DDI-Lifecycle 3.3 Virtual Model & Bidirectional XML Codec (`ddilifecycle.model_3_3`, `ddilifecycle.codec_3_3`)**:
+  - Generated XSD-derived `ddi33_manifest.json` and `model_3_3.py` zero-duplication virtual overlay over `model_4_0_rc1`, preserving 3.3-only fields (e.g. `CodeValueType.controlled_vocabulary_*`), aliasing renamed fields (`Variable.measurement_reference`, `RepresentationType.classification_level`), and rejecting DDI 4.0-only types/fields (`Population`, `PopulationScheme`, `ManagedCodeRepresentation`, `Concept.broader_reference`).
+  - Added bidirectional multi-namespace DDI-L 3.3 XML codec (`from_ddi33_xml`, `from_ddi33_element`, `to_ddi33_xml`, `to_ddi33_element`), `validate_ddi33_compatibility()`, `model_3_3.to_ddi40()` / `from_ddi40()`, and `model_version="3.3"` support in `stream_ddil()`.
+  - Added unit test suite (`tests/test_ddil33_virtual_model.py`) and artifact generator (`scripts/generate_ddil33_artifacts.py`).
 - **Declarative Validation Profile Engine for DDI-Codebook (`ddicodebook.profiles`)**:
   - Decoupled strict XML Schema conformance from community and workflow profiling rules.
   - Implemented declarative YAML profile engine supporting repeating context scopes (``context``), conditional guards (``when``), path targets, and severity tiers (``error``, ``warning``, ``info``).
@@ -28,12 +32,14 @@ All notable changes to this project are documented in this file.
 - Renamed CLI commands for consistent hyphenation: `ddici18nmerge` to `ddic-i18nmerge` and `ddicvalidate` to `ddic-validate`.
 
 ### Fixed
+- **DDI-Codebook -> DDI-L 3.3 XML Serializer (`ddicodebook.converters.serializers.xml_33`)**:
+  - Aligned 4 XSD element/type mismatches with strict DDI-L 3.3 (`codec_3_3`): replaced `<r:Distributor>` with `<r:Publisher>`, used `<r:String>` (`_add_lang_string`/`_add_lang_strings`) for `Title`/`SubTitle`/`AlternateTitle`/`CreatorName`/`PublisherName`, replaced `<c:HumanReviewedTitle>` with `<r:Description>` on `Universe`, and replaced `<pi:URI>` with `<pi:DataFileURI>` on `DataFileIdentification`.
 - **DDI-Codebook `vocabURI` XML Attribute Parsing**:
   - Normalized standard DDI-Codebook `vocabURI` XML attribute to `conceptType.vocabUri` in `ddicodebook.model.from_xml_element()` (with unit test coverage).
 - **Inherited DDI Property Discovery Across Class MRO**:
   - Updated `baseElementType.get_annotations()` to traverse the class MRO (`__mro__`), ensuring derived classes (`relMatType`, `anlyUnitType`, `timeMethType`, `notesType`, etc.) inherit DDI child element annotations declared on base types.
 
-## [0.4.0] - 2026-10-13
+## [0.3.1] - 2026-10-13
 
 ### Added
 - **DDI-Codebook Multilingual Assessment, Planning & Merging Engine (`ddicodebook.i18n`)**:

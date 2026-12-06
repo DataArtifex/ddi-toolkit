@@ -5,8 +5,40 @@ The ``ddilifecycle`` subpackage provides high-performance streaming XML parsing,
 
 It enables:
 
-1. **Fragment Streaming & Crosswalks**: Transforming DDI 3.3 XML fragments into definitive **DDI 4.0 RC1 Pydantic models** (``model_4_0_rc1.py``).
-2. **Resource Profile & Topology Analysis**: Indexing all declared resources and references in a dual-pass streaming pipeline, profiling referencing mechanisms, classifying topology and multiplicity metrics, discovering multi-hop connecting paths, and exporting to interactive HTML, Markdown, JSON, Mermaid, Graphviz DOT, Turtle RDF, and NetworkX formats.
+1. **Direct DDI-Lifecycle 3.3 Virtual Model & Bidirectional XML Codec**: Working directly with DDI-Lifecycle 3.3 via ``ddilifecycle.model_3_3`` (an XSD-derived virtual overlay over ``model_4_0_rc1`` that preserves 3.3-only fields, aliases renamed fields, and rejects 4.0-only types/fields), alongside ``from_ddi33_xml()``, ``to_ddi33_xml()``, ``validate_ddi33_compatibility()``, and lossless ``model_3_3.to_ddi40()`` / ``from_ddi40()`` conversion.
+2. **Fragment Streaming & Crosswalks**: Transforming DDI 3.3 or 4.0 XML fragments into **DDI 3.3** (``model_version="3.3"``) or **DDI 4.0 RC1** (``model_version="4.0"``) Pydantic models via ``stream_ddil()``.
+3. **Resource Profile & Topology Analysis**: Indexing all declared resources and references in a dual-pass streaming pipeline, profiling referencing mechanisms, classifying topology and multiplicity metrics, discovering multi-hop connecting paths, and exporting to interactive HTML, Markdown, JSON, Mermaid, Graphviz DOT, Turtle RDF, and NetworkX formats.
+
+DDI-Lifecycle 3.3 Virtual Model & Codec
+---------------------------------------
+
+``dartfx.ddi.ddilifecycle.model_3_3`` provides direct DDI-Lifecycle 3.3 support without duplicating the 1,000+ shared classes from ``model_4_0_rc1``:
+
+- **Zero-duplication aliases** for unchanged classes (e.g. ``model_3_3.Category is model.Category``).
+- **Delta subclasses** for 3.3-specific attributes (e.g. ``CodeValueType.controlled_vocabulary_id``) and renamed field aliases (e.g. ``Variable.measurement_reference``, ``RepresentationType.classification_level``).
+- **Strict 4.0-only exclusion** for types and fields introduced in DDI 4.0 (e.g. ``Population``, ``PopulationScheme``, ``ManagedCodeRepresentation``, ``Concept.broader_reference``).
+- **Bidirectional multi-namespace 3.3 XML codec**:
+
+.. code-block:: python
+
+   from dartfx.ddi.ddilifecycle import (
+       from_ddi33_xml,
+       model_3_3,
+       to_ddi33_xml,
+       validate_ddi33_compatibility,
+   )
+
+   var = model_3_3.Variable(
+       agency="org.example",
+       id="V100",
+       version="1.0.0",
+       urn="urn:ddi:org.example:V100:1.0.0",
+       is_weight=True,
+   )
+   xml_str = to_ddi33_xml(var, pretty=True, wrap_fragment=True, strict=True)
+   parsed_33 = from_ddi33_xml(xml_str, target_model="3.3")
+   parsed_40 = model_3_3.to_ddi40(parsed_33)
+   issues = validate_ddi33_compatibility(parsed_40)
 
 Overview & Architecture
 -----------------------

@@ -1,4 +1,14 @@
+from . import model_3_3
 from . import model_4_0_rc1 as model
+from .codec_3_3 import (
+    Ddi33CompatibilityIssue,
+    from_ddi33_element,
+    from_ddi33_xml,
+    load_ddi33_manifest,
+    to_ddi33_element,
+    to_ddi33_xml,
+    validate_ddi33_compatibility,
+)
 from .utils import (
     ChildElementProfile,
     ClassNode,
@@ -24,6 +34,7 @@ __all__ = [
     "ClassProfileEdge",
     "ConnectingPath",
     "ConnectingPathStep",
+    "Ddi33CompatibilityIssue",
     "DdiLifecycleProfile",
     "DdiLifecycleProfileSummary",
     "LanguageProfile",
@@ -32,8 +43,15 @@ __all__ = [
     "UserAttributeProfile",
     "analyze_ddil_profile",
     "ddil324",
+    "from_ddi33_element",
+    "from_ddi33_xml",
+    "load_ddi33_manifest",
     "model",
+    "model_3_3",
     "stream_ddil",
+    "to_ddi33_element",
+    "to_ddi33_xml",
     "to_dict",
     "to_json",
+    "validate_ddi33_compatibility",
 ]

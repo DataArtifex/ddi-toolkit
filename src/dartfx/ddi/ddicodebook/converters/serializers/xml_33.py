@@ -139,23 +139,23 @@ class Ddi33XmlBuilder:
 
         # Citation
         cit_el = ET.SubElement(su_el, f"{{{NS_REUSABLE}}}Citation")
-        self._add_content_strings(cit_el, f"{{{NS_REUSABLE}}}Title", su.titles, su.title)
+        self._add_lang_strings(cit_el, f"{{{NS_REUSABLE}}}Title", su.titles, su.title)
         if su.sub_titles or su.sub_title:
-            self._add_content_strings(cit_el, f"{{{NS_REUSABLE}}}SubTitle", su.sub_titles, su.sub_title)
+            self._add_lang_strings(cit_el, f"{{{NS_REUSABLE}}}SubTitle", su.sub_titles, su.sub_title)
         if su.alt_titles or su.alt_title:
-            self._add_content_strings(cit_el, f"{{{NS_REUSABLE}}}AlternateTitle", su.alt_titles, su.alt_title)
+            self._add_lang_strings(cit_el, f"{{{NS_REUSABLE}}}AlternateTitle", su.alt_titles, su.alt_title)
 
         for creator in su.creators:
             cr_el = ET.SubElement(cit_el, f"{{{NS_REUSABLE}}}Creator")
-            self._add_content_string(cr_el, f"{{{NS_REUSABLE}}}CreatorName", creator)
+            self._add_lang_string(cr_el, f"{{{NS_REUSABLE}}}CreatorName", creator)
 
         for pub in su.publishers:
             pub_el = ET.SubElement(cit_el, f"{{{NS_REUSABLE}}}Publisher")
-            self._add_content_string(pub_el, f"{{{NS_REUSABLE}}}PublisherName", pub)
+            self._add_lang_string(pub_el, f"{{{NS_REUSABLE}}}PublisherName", pub)
 
         for dist in su.distributors:
-            dist_el = ET.SubElement(cit_el, f"{{{NS_REUSABLE}}}Distributor")
-            self._add_content_string(dist_el, f"{{{NS_REUSABLE}}}DistributorName", dist)
+            dist_el = ET.SubElement(cit_el, f"{{{NS_REUSABLE}}}Publisher")
+            self._add_lang_string(dist_el, f"{{{NS_REUSABLE}}}PublisherName", dist)
 
         # Abstract
         if su.abstracts or su.abstract:
@@ -193,7 +193,7 @@ class Ddi33XmlBuilder:
             self._add_ident(
                 u_el, self.doc.agency, u_id, self.doc.version, f"urn:ddi:{self.doc.agency}:{u_id}:{self.doc.version}"
             )
-            self._add_content_string(u_el, f"{{{NS_CONCEPTUAL}}}HumanReviewedTitle", su.universe)
+            self._add_content_string(u_el, f"{{{NS_REUSABLE}}}Description", su.universe)
 
         # DataCollection & Questions
         if self.doc.questions or su.methodology or su.sampling_procedure:
@@ -441,7 +441,7 @@ class Ddi33XmlBuilder:
             self._add_ident(pi_el, pi.agency, pi.id, pi.version, pi.urn)
             if pi.file_uri:
                 dfi_el = ET.SubElement(pi_el, f"{{{NS_PHYSICAL_INST}}}DataFileIdentification")
-                uri_el = ET.SubElement(dfi_el, f"{{{NS_PHYSICAL_INST}}}URI")
+                uri_el = ET.SubElement(dfi_el, f"{{{NS_PHYSICAL_INST}}}DataFileURI")
                 uri_el.text = pi.file_uri
             if pi.case_count is not None or pi.var_count is not None:
                 gfs_el = ET.SubElement(pi_el, f"{{{NS_PHYSICAL_INST}}}GrossFileStructure")

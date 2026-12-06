@@ -28,7 +28,7 @@ There are three major flavors of DDI. This package currently supports:
 
 - **[DDI-Codebook 2.6](https://ddialliance.org/Specification/DDI-Codebook/2.6/)**: The lightweight version of the standard, intended primarily to document simple survey data.
 - **[DDI-CDI](https://ddialliance.org/Specification/DDI-CDI/)**: The new Cross Domain Integration specification. This package uses **generated Pydantic models** and now defaults to the DDI-CDI 1.1.0 model layer.
-- **DDI-Lifecycle 3.3 / DDI 4.0 RC1**: Fragment-by-fragment XML streaming parser that crosswalks DDI 3.3 documents into DDI 4.0 RC1 Pydantic models.
+- **DDI-Lifecycle 3.3 / DDI 4.0 RC1**: Virtual DDI-Lifecycle 3.3 Pydantic model (`ddilifecycle.model_3_3`), bidirectional multi-namespace 3.3 XML codec (`from_ddi33_xml`, `to_ddi33_xml`, `validate_ddi33_compatibility`), and fragment-by-fragment XML streaming (`stream_ddil(..., model_version="3.3"|"4.0")`) into DDI 3.3 or DDI 4.0 RC1 models.
 
 ### Optional & Experimental Extensions
 
@@ -38,7 +38,8 @@ There are three major flavors of DDI. This package currently supports:
 
 - **DDI-Codebook XML Processing**: Load, parse, extract structured metadata, serialize back to XML, and validate DDI-Codebook documents with JSON and Markdown reports.
 - **Multilingual DDI-Codebook Merging**: Assess translation discrepancies, generate review plans, and merge bilingual DDI-Codebook documents with safety gates via Python API or the `dartfx-ddi ddic-i18nmerge` CLI.
-- **DDI-Lifecycle XML Streaming**: Stream and parse DDI 3.3 XML documents fragment-by-fragment into DDI 4.0 RC1 models via Python or CLI.
+- **DDI-Lifecycle 3.3 Virtual Model & Bidirectional XML Codec**: Use `ddilifecycle.model_3_3` (zero-duplication overlay over `model_4_0_rc1` rejecting 4.0-only types/fields), convert between 3.3 and 4.0 (`model_3_3.to_ddi40` / `from_ddi40`), validate 3.3 compatibility (`validate_ddi33_compatibility`), and serialize/parse multi-namespace DDI 3.3 XML (`to_ddi33_xml` / `from_ddi33_xml`).
+- **DDI-Lifecycle XML Streaming**: Stream and parse DDI 3.3 / 4.0 XML documents fragment-by-fragment into DDI 3.3 or DDI 4.0 RC1 models via Python or CLI.
 - **DDI-Lifecycle Resource Profile & Topology Analysis**: Dual-pass streaming profile analyzer, referencing mechanism intelligence, multi-hop pathfinding, multiplicity metrics (cardinality, target reuse, node roles), and export to interactive Vis.js HTML, Markdown, JSON, Mermaid, Graphviz DOT, Turtle RDF, and NetworkX.
 - **DDI-CDI Model (v1.1.0)**: Use definitive, spec-generated Pydantic classes for the full DDI-CDI implementation.
 - **Assistant Framework**: A high-level API (`CdiClassAssistant`) that simplifies CDI resource creation, automated identifier generation, and method proxying.

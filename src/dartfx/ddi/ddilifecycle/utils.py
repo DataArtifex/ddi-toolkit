@@ -1100,10 +1100,11 @@ def stream_ddil(
     on_error: Callable[[str, Exception], None] | None = None,
     on_progress: Callable[[int, int | None], None] | None = None,
     as_elements: bool = False,
+    model_version: str = "4.0",
 ) -> Generator[Any, None, None]:
     """Streams a DDI-Lifecycle 3.x XML file (supporting both FragmentInstance and hierarchical DDIInstance documents),
 
-    parsing resources of interest using the DDI 4.0 RC1 models under the hood (or yielding raw elements).
+    parsing resources of interest into DDI 4.0 RC1 or virtual DDI 3.3 Pydantic models (or yielding raw elements).
 
     Args:
         source: Path to the XML file, or a binary file-like object.
@@ -1112,10 +1113,17 @@ def stream_ddil(
         on_error: Optional callback `(resource_type, exception)` invoked when a resource fails to parse.
         on_progress: Optional callback `(bytes_read, total_bytes)` invoked during streaming.
         as_elements: If True, yields raw XML `ET.Element` resources instead of Pydantic model instances.
+        model_version: Target model version: ``"4.0"`` (default, ``model_4_0_rc1``) or ``"3.3"``
+                       (virtual ``model_3_3`` preserving DDI 3.3-only fields).
 
     Yields:
-        Parsed Pydantic instances from model_4_0_rc1, or raw `ET.Element` if `as_elements=True`.
+        Parsed ``model_4_0_rc1`` or ``model_3_3`` instances, or raw ``ET.Element`` when ``as_elements=True``.
     """
+    if model_version not in ("4.0", "3.3"):
+        raise ValueError(f"Unsupported model_version: {model_version!r}. Expected '4.0' or '3.3'.")
+    use_33 = model_version == "3.3"
+    if use_33:
+        from .codec_3_3 import from_ddi33_element
     filter_set: set[str] | None = None
     if resource_types is not None:
         if isinstance(resource_types, str):
@@ -1179,9 +1187,12 @@ def stream_ddil(
                                         elif sub_tag in ("ID", "id") and sub.text and frag_urn is None:
                                             frag_urn = sub.text.strip()
 
-                                    _prepare_element_for_model(child, cls)
                                     try:
-                                        instance = cls.from_element(child)
+                                        if use_33:
+                                            instance = from_ddi33_element(child, cls=cls, target_model="3.3")
+                                        else:
+                                            _prepare_element_for_model(child, cls)
+                                            instance = cls.from_element(child)
                                         yield instance
                                     except Exception as e:
                                         urn_info = f" (URN: {frag_urn})" if frag_urn else ""
@@ -1224,9 +1235,12 @@ def stream_ddil(
                                             break
                                         elif sub_tag in ("ID", "id") and sub.text and frag_urn is None:
                                             frag_urn = sub.text.strip()
-                                    _prepare_element_for_model(child, cls)
                                     try:
-                                        instance = cls.from_element(child)
+                                        if use_33:
+                                            instance = from_ddi33_element(child, cls=cls, target_model="3.3")
+                                        else:
+                                            _prepare_element_for_model(child, cls)
+                                            instance = cls.from_element(child)
                                         yield instance
                                     except Exception as e:
                                         urn_info = f" (URN: {frag_urn})" if frag_urn else ""
@@ -1331,9 +1345,12 @@ def stream_ddil(
                                     elif sub_tag in ("ID", "id") and sub.text and frag_urn is None:
                                         frag_urn = sub.text.strip()
 
-                                _prepare_element_for_model(elem, cls)
                                 try:
-                                    instance = cls.from_element(elem)
+                                    if use_33:
+                                        instance = from_ddi33_element(elem, cls=cls, target_model="3.3")
+                                    else:
+                                        _prepare_element_for_model(elem, cls)
+                                        instance = cls.from_element(elem)
                                     yield instance
                                 except Exception as e:
                                     urn_info = f" (URN: {frag_urn})" if frag_urn else ""
