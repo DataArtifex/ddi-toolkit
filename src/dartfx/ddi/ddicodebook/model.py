@@ -317,6 +317,8 @@ class baseElementType(BaseModel):
                 attrib_norm = f"xml:{attrib.split('}', 1)[1]}"
             elif attrib == "xml-lang":
                 attrib_norm = "xml:lang"
+            elif attrib == "vocabURI":
+                attrib_norm = "vocabUri"
             elif "}" in attrib:
                 attrib_norm = attrib.split("}", 1)[1]
 

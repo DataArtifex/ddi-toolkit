@@ -223,3 +223,21 @@ def test_codebook_to_markdown() -> None:
     md_vars_only = codebook_to_markdown(cb, sections=["variables"])
     assert "## Variables" in md_vars_only
     assert "## Coverage" not in md_vars_only
+
+
+def test_concept_vocab_uri_attribute_parses() -> None:
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+<codeBook xmlns="ddi:codebook:2_5" version="2.5">
+  <stdyDscr><citation><titlStmt><titl>VocabURI Test</titl></titlStmt></citation></stdyDscr>
+  <dataDscr>
+    <var ID="V1" name="sex">
+      <concept vocab="ELSST" vocabURI="https://vocab.example.org/sex">Sex</concept>
+    </var>
+  </dataDscr>
+</codeBook>"""
+    cb = loadxmlstring(xml)
+    assert cb.dataDscr
+    var = cb.dataDscr[0].var[0]
+    assert var.concept
+    assert var.concept[0].vocab == "ELSST"
+    assert var.concept[0].vocabUri == "https://vocab.example.org/sex"
