@@ -366,6 +366,7 @@ def _codebook_to_cdif_impl(
     use_skos: bool = True,
     max_variables: int | None = None,
     strict_ids: bool = False,
+    include_variables: bool = True,
 ) -> tuple[dict[str, CdiAssistant], dict[str, Any]]:
     """
     Converts a DDI-Codebook into a dictionary of DDI-CDI resources based on the CDIF Profile,
@@ -458,7 +459,7 @@ def _codebook_to_cdif_impl(
         cdi_dataset.add_data_structure(cdi_data_structure)  # type: ignore
 
     # VARIABLES (filter by selected files + apply water-filling budget if max_variables is set)
-    all_cb_vars = codebook.search_variables()
+    all_cb_vars = codebook.search_variables() if include_variables else []
     file_summaries = [FileSummary(id=fid) for fid, _ in selected_pairs]
     default_fid = selected_pairs[0][0] if len(selected_pairs) == 1 else None
     var_by_obj_key: dict[int, Any] = {}
@@ -765,6 +766,7 @@ def codebook_to_cdif(
     use_skos: bool = True,
     max_variables: int | None = None,
     strict_ids: bool = False,
+    include_variables: bool = True,
 ) -> dict[str, CdiAssistant]:
     """
     Converts a DDI-Codebook into a dictionary of DDI-CDI resources based on the CDIF Profile.
@@ -776,6 +778,7 @@ def codebook_to_cdif(
         use_skos=use_skos,
         max_variables=max_variables,
         strict_ids=strict_ids,
+        include_variables=include_variables,
     )
     return resources
 
@@ -787,6 +790,7 @@ def codebook_to_cdif_graph_with_stats(
     use_skos: bool = True,
     max_variables: int | None = None,
     strict_ids: bool = False,
+    include_variables: bool = True,
 ) -> tuple[Graph, dict[str, Any]]:
     """Convert a DDI-Codebook into a DDI-CDI RDF Graph and return allocation stats."""
     from ..ddicdi.utils import ddi_cdi_resources_to_graph
@@ -798,6 +802,7 @@ def codebook_to_cdif_graph_with_stats(
         use_skos=use_skos,
         max_variables=max_variables,
         strict_ids=strict_ids,
+        include_variables=include_variables,
     )
     return ddi_cdi_resources_to_graph(resources), stats
 
@@ -809,6 +814,7 @@ def codebook_to_cdif_graph(
     use_skos: bool = True,
     max_variables: int | None = None,
     strict_ids: bool = False,
+    include_variables: bool = True,
 ) -> Graph:
     """
     Helper to convert a stack of DdiCdiResources to a RDF Graph
@@ -820,6 +826,7 @@ def codebook_to_cdif_graph(
         use_skos=use_skos,
         max_variables=max_variables,
         strict_ids=strict_ids,
+        include_variables=include_variables,
     )
     return graph
 
@@ -834,6 +841,8 @@ def codebook_to_lifecycle(
     harmonize_questions: bool = True,
     category_scheme_mode: str = "single",
     strict: bool = False,
+    include_variables: bool = True,
+    max_variables: int | None = None,
 ) -> CodebookToLifecycleConverter:
     """Converts a DDI-Codebook document into a CodebookToLifecycleConverter instance."""
     from .converters import CodebookToLifecycleConverter
@@ -848,6 +857,8 @@ def codebook_to_lifecycle(
         harmonize_questions=harmonize_questions,
         category_scheme_mode=category_scheme_mode,  # type: ignore[arg-type]
         strict=strict,
+        include_variables=include_variables,
+        max_variables=max_variables,
     )
 
 

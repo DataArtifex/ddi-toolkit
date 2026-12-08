@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import xml.dom.minidom
 import xml.etree.ElementTree as ET
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from ..models import ConvertedLifecycleDocument
 
 NS_INSTANCE = "ddi:instance:3_3"
+NS_GROUP = "ddi:group:3_3"
 NS_STUDYUNIT = "ddi:studyunit:3_3"
 NS_LOGICAL = "ddi:logicalproduct:3_3"
 NS_PHYSICAL_INST = "ddi:physicalinstance:3_3"
@@ -16,6 +17,7 @@ NS_REUSABLE = "ddi:reusable:3_3"
 NS_CONCEPTUAL = "ddi:conceptualcomponent:3_3"
 
 ET.register_namespace("ddi", NS_INSTANCE)
+ET.register_namespace("g", NS_GROUP)
 ET.register_namespace("s", NS_STUDYUNIT)
 ET.register_namespace("l", NS_LOGICAL)
 ET.register_namespace("pi", NS_PHYSICAL_INST)
@@ -243,14 +245,17 @@ class Ddi33XmlBuilder:
                             q.interviewer_instruction,
                         )
 
-        # LogicalProduct
-        lp_el = ET.SubElement(su_el, f"{{{NS_LOGICAL}}}LogicalProduct", {"isUniversallyUnique": "true"})
-        lp_id = self.doc.logical_product_id or f"lp_{self.doc.id}"
-        lp_urn = self.doc.logical_product_urn or f"urn:ddi:{self.doc.agency}:{lp_id}:{self.doc.version}"
-        self._add_ident(lp_el, self.doc.agency, lp_id, self.doc.version, lp_urn)
+        # LogicalProduct (omitted when variables/codelists/categories are all excluded)
+        if self.doc.variables or self.doc.codelists or self.doc.categories:
+            lp_el = ET.SubElement(su_el, f"{{{NS_LOGICAL}}}LogicalProduct", {"isUniversallyUnique": "true"})
+            lp_id = self.doc.logical_product_id or f"lp_{self.doc.id}"
+            lp_urn = self.doc.logical_product_urn or f"urn:ddi:{self.doc.agency}:{lp_id}:{self.doc.version}"
+            self._add_ident(lp_el, self.doc.agency, lp_id, self.doc.version, lp_urn)
+        else:
+            lp_el = None
 
         # CategoryScheme(s)
-        if self.doc.categories:
+        if lp_el is not None and self.doc.categories:
             cat_by_id = {cat.id: cat for cat in self.doc.categories}
             schemes_to_emit = self.doc.category_schemes if self.doc.category_schemes else []
             if schemes_to_emit:
@@ -298,7 +303,7 @@ class Ddi33XmlBuilder:
                         )
 
         # CodeListScheme
-        if self.doc.codelists:
+        if lp_el is not None and self.doc.codelists:
             cls_el = ET.SubElement(lp_el, f"{{{NS_LOGICAL}}}CodeListScheme", {"isUniversallyUnique": "true"})
             cls_id = self.doc.codelist_scheme_id or f"cls_{self.doc.id}"
             cls_urn = self.doc.codelist_scheme_urn or f"urn:ddi:{self.doc.agency}:{cls_id}:{self.doc.version}"
@@ -346,13 +351,18 @@ class Ddi33XmlBuilder:
                     val_el.text = code.value
 
         # VariableScheme
-        vs_el = ET.SubElement(lp_el, f"{{{NS_LOGICAL}}}VariableScheme", {"isUniversallyUnique": "true"})
-        vs_id = self.doc.variable_scheme_id or f"vs_{self.doc.id}"
-        vs_urn = self.doc.variable_scheme_urn or f"urn:ddi:{self.doc.agency}:{vs_id}:{self.doc.version}"
-        self._add_ident(vs_el, self.doc.agency, vs_id, self.doc.version, vs_urn)
-        self._add_lang_string(vs_el, f"{{{NS_LOGICAL}}}VariableSchemeName", f"Variable Scheme for {self.doc.id}")
+        if lp_el is not None and (self.doc.variables or self.doc.variable_groups):
+            vs_el = ET.SubElement(lp_el, f"{{{NS_LOGICAL}}}VariableScheme", {"isUniversallyUnique": "true"})
+            vs_id = self.doc.variable_scheme_id or f"vs_{self.doc.id}"
+            vs_urn = self.doc.variable_scheme_urn or f"urn:ddi:{self.doc.agency}:{vs_id}:{self.doc.version}"
+            self._add_ident(vs_el, self.doc.agency, vs_id, self.doc.version, vs_urn)
+            self._add_lang_string(vs_el, f"{{{NS_LOGICAL}}}VariableSchemeName", f"Variable Scheme for {self.doc.id}")
+        else:
+            vs_el = None
 
         for v in self.doc.variables:
+            if vs_el is None:
+                break
             v_el = ET.SubElement(vs_el, f"{{{NS_LOGICAL}}}Variable", {"isUniversallyUnique": "true"})
             self._add_ident(v_el, v.agency, v.id, v.version, v.urn)
             self._add_lang_string(v_el, f"{{{NS_LOGICAL}}}VariableName", v.name)
@@ -421,6 +431,8 @@ class Ddi33XmlBuilder:
 
         # Variable Groups
         for grp in self.doc.variable_groups:
+            if vs_el is None:
+                break
             grp_el = ET.SubElement(vs_el, f"{{{NS_LOGICAL}}}VariableGroup", {"isUniversallyUnique": "true"})
             self._add_ident(grp_el, grp.agency, grp.id, grp.version, grp.urn)
             self._add_lang_string(grp_el, f"{{{NS_LOGICAL}}}VariableGroupName", grp.name)
@@ -454,7 +466,37 @@ class Ddi33XmlBuilder:
 
         return su_el
 
-    def to_ddi_instance_xml(self, pretty: bool = True) -> str:
+    def build_resource_package_element(self) -> ET.Element:
+        """Build a DDI 3.3 ``<g:ResourcePackage>`` containing the converted reusable modules."""
+        su_el = self.build_study_unit_element()
+        rp_el = ET.Element(f"{{{NS_GROUP}}}ResourcePackage", {"isUniversallyUnique": "true"})
+        rp_id = f"rp_{self.doc.id}"
+        rp_urn = f"urn:ddi:{self.doc.agency}:{rp_id}:{self.doc.version}"
+        self._add_ident(rp_el, self.doc.agency, rp_id, self.doc.version, rp_urn)
+
+        skip_tags = {
+            f"{{{NS_REUSABLE}}}URN",
+            f"{{{NS_REUSABLE}}}Agency",
+            f"{{{NS_REUSABLE}}}ID",
+            f"{{{NS_REUSABLE}}}Version",
+        }
+        for child in list(su_el):
+            if child.tag in skip_tags:
+                continue
+            if child.tag == f"{{{NS_STUDYUNIT}}}Abstract":
+                child.tag = f"{{{NS_REUSABLE}}}Abstract"
+            rp_el.append(child)
+        return rp_el
+
+    def to_ddi_instance_xml(
+        self,
+        pretty: bool = True,
+        packaging: Literal["instance", "resource_package"] = "instance",
+    ) -> str:
+        if packaging not in ("instance", "resource_package"):
+            raise ValueError(
+                f"Unsupported DDI-Lifecycle packaging '{packaging}'. Use 'instance' or 'resource_package'."
+            )
         root = ET.Element(
             f"{{{NS_INSTANCE}}}DDIInstance",
             {
@@ -471,9 +513,13 @@ class Ddi33XmlBuilder:
         cit_el = ET.SubElement(root, f"{{{NS_REUSABLE}}}Citation")
         self._add_content_string(cit_el, f"{{{NS_REUSABLE}}}Title", self.doc.study_unit.title)
 
-        # Append StudyUnit
-        su_el = self.build_study_unit_element()
-        root.append(su_el)
+        # Append StudyUnit (instance) or ResourcePackage
+        body_el = (
+            self.build_resource_package_element()
+            if packaging == "resource_package"
+            else self.build_study_unit_element()
+        )
+        root.append(body_el)
 
         raw_xml = ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8")
         if pretty:

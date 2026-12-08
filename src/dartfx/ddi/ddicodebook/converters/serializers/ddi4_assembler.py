@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from dartfx.ddi.ddilifecycle import model_4_0_rc1 as m4
 
@@ -915,6 +915,55 @@ class Ddi4ModelAssembler:
         self._assembled_items = items
 
         return m4_study_unit
+
+    def assemble_resource_package(self) -> m4.ResourcePackage:
+        """Assemble a DDI 4.0 RC1 ResourcePackage holding the converted reusable modules."""
+        su = self.assemble()
+        rp_id = f"rp_{self.doc.id}"
+        return m4.ResourcePackage(
+            id=rp_id,
+            agency=self.doc.agency,
+            version=self.doc.version,
+            urn=f"urn:ddi:{self.doc.agency}:{rp_id}:{self.doc.version}",
+            citation=su.citation,
+            abstract=list(su.abstract),
+            coverage=su.coverage,
+            conceptual_component_reference=list(su.conceptual_component_reference),
+            data_collection_reference=list(su.data_collection_reference),
+            logical_product_reference=list(su.logical_product_reference),
+            physical_instance_reference=list(su.physical_instance_reference),
+        )
+
+    def assemble_instance(
+        self,
+        packaging: Literal["instance", "resource_package"] = "instance",
+    ) -> m4.DDIInstance:
+        """Assemble a DDI 4.0 RC1 DDIInstance containing either a StudyUnit or ResourcePackage."""
+        if packaging not in ("instance", "resource_package"):
+            raise ValueError(
+                f"Unsupported DDI-Lifecycle packaging '{packaging}'. Use 'instance' or 'resource_package'."
+            )
+        inst_id = f"inst_{self.doc.id}"
+        inst_urn = f"urn:ddi:{self.doc.agency}:{inst_id}:{self.doc.version}"
+        if packaging == "resource_package":
+            rp = self.assemble_resource_package()
+            return m4.DDIInstance(
+                id=inst_id,
+                agency=self.doc.agency,
+                version=self.doc.version,
+                urn=inst_urn,
+                citation=rp.citation,
+                resource_package_reference=[rp],
+            )
+        su = self.assemble()
+        return m4.DDIInstance(
+            id=inst_id,
+            agency=self.doc.agency,
+            version=self.doc.version,
+            urn=inst_urn,
+            citation=su.citation,
+            study_unit_reference=[su],
+        )
 
     def assemble_container(self) -> m4.ItemContainer:
         """Assemble a complete DDI 4.0 RC1 ItemContainer with all child items."""

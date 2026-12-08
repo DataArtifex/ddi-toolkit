@@ -33,8 +33,12 @@ class CodebookToLifecycleConverter:
         harmonize_questions: bool = True,
         category_scheme_mode: Literal["single", "per_codelist"] = "single",
         strict: bool = False,
+        include_variables: bool = True,
+        max_variables: int | None = None,
     ) -> None:
         self.codebook = codebook
+        self.include_variables = include_variables
+        self.max_variables = max_variables
         self.context = ConversionContext(
             codebook=codebook,
             explicit_agency=agency,
@@ -55,9 +59,23 @@ class CodebookToLifecycleConverter:
 
     def _convert(self) -> ConvertedLifecycleDocument:
         study_unit = map_study_unit(self.codebook, self.context)
-        questions = map_questions(self.codebook, self.context)
-        variables, codelists, categories = map_variables_and_codes(self.codebook, self.context)
-        variable_groups = map_variable_groups(self.codebook, self.context)
+        questions = map_questions(self.codebook, self.context) if self.include_variables else []
+        if self.include_variables:
+            variables, codelists, categories = map_variables_and_codes(self.codebook, self.context)
+            variable_groups = map_variable_groups(self.codebook, self.context)
+            if self.max_variables is not None:
+                limit = max(0, self.max_variables)
+                variables = variables[:limit]
+                kept_var_ids = {v.id for v in variables}
+                kept_cl_ids = {v.codelist_id for v in variables if v.codelist_id}
+                codelists = [cl for cl in codelists if cl.id in kept_cl_ids]
+                kept_cat_ids = {code.category_id for cl in codelists for code in cl.codes if code.category_id}
+                categories = [cat for cat in categories if cat.id in kept_cat_ids]
+                variable_groups = [
+                    grp for grp in variable_groups if any(vid in kept_var_ids for vid in grp.variable_ids)
+                ]
+        else:
+            variables, codelists, categories, variable_groups = [], [], [], []
         physical_instances = map_physical_instances(self.codebook, self.context)
 
         lp_id = self.context.make_scheme_id("logicalproduct")
@@ -117,6 +135,19 @@ class CodebookToLifecycleConverter:
         assembler = Ddi4ModelAssembler(self.document)
         return assembler.assemble()
 
+    def to_ddi4_resource_package(self) -> m4.ResourcePackage:
+        """Assemble and return strongly-typed DDI 4.0 RC1 ResourcePackage model."""
+        assembler = Ddi4ModelAssembler(self.document)
+        return assembler.assemble_resource_package()
+
+    def to_ddi4_instance(
+        self,
+        packaging: Literal["instance", "resource_package"] = "instance",
+    ) -> m4.DDIInstance:
+        """Assemble a DDI 4.0 RC1 DDIInstance containing either a StudyUnit or ResourcePackage."""
+        assembler = Ddi4ModelAssembler(self.document)
+        return assembler.assemble_instance(packaging=packaging)
+
     def to_ddi4_container(self) -> m4.ItemContainer:
         """Assemble and return strongly-typed DDI 4.0 RC1 ItemContainer model."""
         assembler = Ddi4ModelAssembler(self.document)
@@ -157,10 +188,15 @@ class CodebookToLifecycleConverter:
         assembler = Ddi4ModelAssembler(self.document)
         return assembler.to_stats_dict()
 
-    def to_ddi33_xml(self, pretty: bool = True, urn_only: bool = False) -> str:
+    def to_ddi33_xml(
+        self,
+        pretty: bool = True,
+        urn_only: bool = False,
+        packaging: Literal["instance", "resource_package"] = "instance",
+    ) -> str:
         """Generate canonical DDI-Lifecycle 3.3 XML document (<ddi:DDIInstance>)."""
         builder = Ddi33XmlBuilder(self.document, urn_only=urn_only)
-        return builder.to_ddi_instance_xml(pretty=pretty)
+        return builder.to_ddi_instance_xml(pretty=pretty, packaging=packaging)
 
     def to_ddi33_fragments(self, pretty: bool = True, urn_only: bool = False) -> list[str]:
         """Generate DDI-Lifecycle 3.3 fragment XML strings (<ddi:FragmentInstance>)."""

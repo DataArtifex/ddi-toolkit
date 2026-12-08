@@ -1013,3 +1013,55 @@ def test_study_description_full_metadata_ddi4(tmp_path):
     assert expected_types <= item_types
     ddi4_xml = converter.to_ddi4_xml()
     assert "StudyUnit" in ddi4_xml
+
+
+def test_converter_include_variables_max_variables_and_packaging() -> None:
+    from dartfx.ddi.ddicodebook.converters import CodebookToLifecycleConverter
+
+    xml_str = """<?xml version="1.0" encoding="UTF-8"?>
+    <codeBook xmlns="ddi:codebook:2_5" ID="PKG_TEST">
+      <stdyDscr><citation><titlStmt><titl>Packaging Test</titl><IDNo>PKG_TEST</IDNo></titlStmt></citation></stdyDscr>
+      <fileDscr ID="F1"><fileTxt><fileName>f1.csv</fileName></fileTxt></fileDscr>
+      <dataDscr>
+        <var ID="V1" name="v1" files="F1"><labl>Var 1</labl><catgry><catValu>1</catValu><labl>Yes</labl></catgry></var>
+        <var ID="V2" name="v2" files="F1"><labl>Var 2</labl><catgry><catValu>2</catValu><labl>No</labl></catgry></var>
+      </dataDscr>
+    </codeBook>
+    """
+    cb = cb_utils.loadxmlstring(xml_str)
+
+    # include_variables=False
+    conv_no_vars = CodebookToLifecycleConverter(cb, include_variables=False)
+    assert len(conv_no_vars.doc.variables) == 0
+    assert len(conv_no_vars.doc.codelists) == 0
+    xml_no_vars = conv_no_vars.to_ddi33_xml()
+    assert "LogicalProduct" not in xml_no_vars
+    assert "StudyUnit" in xml_no_vars
+
+    # max_variables=1
+    conv_one = CodebookToLifecycleConverter(cb, max_variables=1)
+    assert len(conv_one.doc.variables) == 1
+    assert conv_one.doc.variables[0].name == "v1"
+
+    # packaging="resource_package" vs "instance"
+    conv = CodebookToLifecycleConverter(cb)
+    xml_inst = conv.to_ddi33_xml(packaging="instance")
+    assert "StudyUnit" in xml_inst
+    assert "ResourcePackage" not in xml_inst
+
+    xml_rp = conv.to_ddi33_xml(packaging="resource_package")
+    assert "ResourcePackage" in xml_rp
+    assert "StudyUnit" not in xml_rp
+    assert "VariableScheme" in xml_rp
+
+    ddi4_inst = conv.to_ddi4_instance(packaging="instance")
+    assert len(ddi4_inst.study_unit_reference) == 1
+    assert len(ddi4_inst.resource_package_reference) == 0
+
+    ddi4_rp = conv.to_ddi4_instance(packaging="resource_package")
+    assert len(ddi4_rp.resource_package_reference) == 1
+    assert len(ddi4_rp.study_unit_reference) == 0
+
+    # codebook_to_cdif_graph with include_variables=False
+    g_no_vars, _ = cb_utils.codebook_to_cdif_graph_with_stats(cb, include_variables=False)
+    assert "InstanceVariable" not in g_no_vars.serialize(format="turtle")
