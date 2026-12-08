@@ -851,3 +851,165 @@ def test_category_scheme_mode_single_vs_per_codelist(tmp_path):
     parsed = json.loads(out_json.read_text(encoding="utf-8"))
     cs_in_json = [it for it in parsed["items"] if it.get("$type") == "CategoryScheme"]
     assert len(cs_in_json) == 2
+
+
+def test_study_description_full_metadata_ddi4(tmp_path):
+    """Verify full stdyDscr metadata is preserved in DDI 4.0 RC1 StudyUnit, JSON, and XML."""
+    xml_data = """<?xml version="1.0" encoding="UTF-8"?>
+<codeBook xmlns="ddi:codebook:2_5">
+  <stdyDscr>
+    <citation>
+      <titlStmt>
+        <titl>Enquête électorale française 2024 (ENEF 2024), Vague 1</titl>
+        <IDNo>doi:10.21410/7E4/AFCJAY</IDNo>
+      </titlStmt>
+      <rspStmt>
+        <AuthEnty>Sciences Po, Centre de recherches politiques de Sciences Po (CEVIPOF), CNRS</AuthEnty>
+      </rspStmt>
+      <prodStmt>
+        <producer affiliation="35 Rue du Val de Marne 75013 Paris">Ipsos France</producer>
+        <software version="4.0.10" date="2018-05-02">Nesstar Publisher</software>
+      </prodStmt>
+      <distStmt>
+        <distrbtr>data.sciencespo</distrbtr>
+        <distrbtr>Sciences Po, Centre de données socio-politiques (CDSP), CNRS</distrbtr>
+        <contact email="info.cdsp@sciencespo.fr">Sciences Po, Centre de données socio-politiques (CDSP), CNRS</contact>
+        <depositr>JEONG, Jieun</depositr>
+      </distStmt>
+      <serStmt>
+        <serName>Enquête électorale française 2024 (ENEF 2024)</serName>
+        <serInfo>ENEF 2024 est un panel Internet représentatif.</serInfo>
+      </serStmt>
+      <holdings URI="https://doi.org/10.21410/7E4/AFCJAY"/>
+    </citation>
+    <stdyInfo>
+      <subject>
+        <keyword>Social Sciences</keyword>
+        <keyword vocab="ELSST" vocabURI="https://thesauri.cessda.eu/elsst-5/en/page/64f20c2a">
+          ATTITUDES POLITIQUES
+        </keyword>
+        <topcClas>POLITICS</topcClas>
+      </subject>
+      <abstract>Ce dispositif de suivi et de mesure de l’opinion.</abstract>
+      <sumDscr>
+        <timePrd date="2023-06" event="start" cycle="P1"/>
+        <timePrd date="2023-06" event="end" cycle="P1"/>
+        <collDate date="2023" event="start" cycle="P1"/>
+        <collDate date="2023" event="end" cycle="P1"/>
+        <nation>France</nation>
+        <geogUnit>France métropolitaine</geogUnit>
+        <anlyUnit>Individual</anlyUnit>
+        <universe>Électeurs en France métropolitaine</universe>
+        <dataKind>Numeric</dataKind>
+      </sumDscr>
+    </stdyInfo>
+    <method>
+      <dataColl>
+        <timeMeth>Longitudinal: Panel</timeMeth>
+        <dataCollector>Ipsos France</dataCollector>
+        <frequenc>Les enquêtes ENEF 2024 sont réalisées depuis juin 2023.</frequenc>
+        <sampProc>Non-probability: Quota</sampProc>
+        <collMode>Self-administered questionnaire: Web-based (CAWI)</collMode>
+        <resInstru>Structured questionnaire</resInstru>
+        <collSitu>Durée du questionnaire estimée à 10 minutes.</collSitu>
+        <weight>Liste de variables de redressement utilisées.</weight>
+      </dataColl>
+    </method>
+    <othrStdyMat>
+      <relStdy>Enquête électorale française 2017 (ENEF 2017)</relStdy>
+    </othrStdyMat>
+  </stdyDscr>
+</codeBook>"""
+    cb_file = tmp_path / "enef_study.xml"
+    cb_file.write_text(xml_data, encoding="utf-8")
+    cb = ddicodebook.loadxml(str(cb_file))
+
+    converter = cb_utils.codebook_to_lifecycle(cb, agency="fr.cdsp")
+    su = converter.to_ddi4()
+
+    # Citation
+    assert su.citation is not None
+    assert su.citation.title[0].value == "Enquête électorale française 2024 (ENEF 2024), Vague 1"
+    assert len(su.citation.international_identifier) == 1
+    assert su.citation.international_identifier[0].identifier_content == "doi:10.21410/7E4/AFCJAY"
+    assert su.citation.international_identifier[0].managing_agency.string_value == "DOI"
+    assert len(su.citation.creator) == 1
+    assert len(su.citation.publisher) == 3  # 1 producer + 2 distributors
+    roles = {p.publisher_role[0].string_value for p in su.citation.publisher if p.publisher_role}
+    assert roles == {"Producer", "Distributor"}
+    contrib_roles = {c.contributor_role[0].string_value for c in su.citation.contributor if c.contributor_role}
+    assert contrib_roles == {"Depositor", "Contact"}
+
+    # Series
+    assert len(su.series_statement) == 1
+    assert su.series_statement[0].series_name[0].value == "Enquête électorale française 2024 (ENEF 2024)"
+    assert su.series_statement[0].series_description[0].value == "ENEF 2024 est un panel Internet représentatif."
+
+    # Coverage
+    assert su.coverage is not None
+    assert su.coverage.topical_coverage is not None
+    assert len(su.coverage.topical_coverage.keyword) == 2
+    assert su.coverage.topical_coverage.keyword[1].controlled_vocabulary_name == "ELSST"
+    assert (
+        su.coverage.topical_coverage.keyword[1].controlled_vocabulary_urn
+        == "https://thesauri.cessda.eu/elsst-5/en/page/64f20c2a"
+    )
+    assert len(su.coverage.topical_coverage.subject) == 1
+    assert su.coverage.temporal_coverage is not None
+    assert len(su.coverage.temporal_coverage.reference_date) == 1
+    assert su.coverage.spatial_coverage is not None
+    spatial_vals = [d.value for d in su.coverage.spatial_coverage.description]
+    assert "France" in spatial_vals
+    assert "France métropolitaine" in spatial_vals
+
+    # Analysis unit, Kind of data, Universe
+    assert [au.string_value for au in su.analysis_unit] == ["Individual"]
+    assert [kd.string_value for kd in su.kind_of_data] == ["Numeric"]
+    assert su.universe_reference is not None
+    assert su.universe_reference.description[0].value == "Électeurs en France métropolitaine"
+    assert len(su.conceptual_component_reference) == 1
+
+    # Other materials (relStdy + holdings)
+    assert len(su.other_material_scheme_reference) == 1
+    oms = su.other_material_scheme_reference[0]
+    assert len(oms.other_material_reference) == 2
+
+    # DataCollection (Methodology, CollectionEvent, Instrument, Weighting)
+    assert len(su.data_collection_reference) == 1
+    dc = su.data_collection_reference[0]
+    assert dc.methodology_reference is not None
+    assert dc.methodology_reference.time_method[0].description[0].value == "Longitudinal: Panel"
+    assert dc.methodology_reference.sampling_procedure[0].description[0].value == "Non-probability: Quota"
+    assert dc.methodology_reference.data_collection_software[0].software_name[0].value == "Nesstar Publisher"
+    assert dc.methodology_reference.data_collection_software[0].software_version == "4.0.10"
+    assert len(dc.collection_event) == 1
+    ce = dc.collection_event[0]
+    assert ce.mode_of_collection[0].description[0].value == "Self-administered questionnaire: Web-based (CAWI)"
+    assert ce.collection_situation[0].description[0].value == "Durée du questionnaire estimée à 10 minutes."
+    assert ce.data_collection_frequency[0].intended_frequency.string_value.startswith("Les enquêtes ENEF 2024")
+    assert len(ce.data_collector_organization_reference) == 1
+    assert len(dc.instrument_reference) == 1
+    assert len(dc.processing_event_scheme_reference) == 1
+
+    # Verify JSON and XML serialization succeed
+    ddi4_json = converter.to_ddi4_json()
+    parsed = json.loads(ddi4_json)
+    item_types = {it.get("$type") for it in parsed["items"]}
+    expected_types = {
+        "StudyUnit",
+        "ConceptualComponent",
+        "UniverseScheme",
+        "Universe",
+        "OtherMaterialScheme",
+        "OtherMaterial",
+        "DataCollection",
+        "Methodology",
+        "Organization",
+        "Instrument",
+        "ProcessingEventScheme",
+        "ProcessingEvent",
+        "Weighting",
+    }
+    assert expected_types <= item_types
+    ddi4_xml = converter.to_ddi4_xml()
+    assert "StudyUnit" in ddi4_xml

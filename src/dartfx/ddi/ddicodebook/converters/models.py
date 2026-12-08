@@ -165,13 +165,36 @@ class ConvertedStudyUnit:
     creators: list[str] = field(default_factory=list)
     publishers: list[str] = field(default_factory=list)
     distributors: list[str] = field(default_factory=list)
+    contributors: list[tuple[str, str | None]] = field(default_factory=list)
+    contacts: list[tuple[str, str | None, str | None]] = field(default_factory=list)
+    depositors: list[str] = field(default_factory=list)
+    identifiers: list[tuple[str | None, str, str | None]] = field(default_factory=list)
+    software: list[tuple[str, str | None, str | None]] = field(default_factory=list)
+    series: list[tuple[str | None, str | None, str | None]] = field(default_factory=list)
+    holdings: list[tuple[str | None, str | None, str | None]] = field(default_factory=list)
+    copyrights: list[tuple[str, str]] = field(default_factory=list)
+    prod_dates: list[str] = field(default_factory=list)
+    dist_dates: list[str] = field(default_factory=list)
+    keywords: list[tuple[str, str, str | None, str | None]] = field(default_factory=list)
+    topics: list[tuple[str, str, str | None, str | None]] = field(default_factory=list)
     temporal_coverage: tuple[str, str] | None = None
+    collection_dates: tuple[str, str] | None = None
     spatial_coverage: list[str] = field(default_factory=list)
+    geographic_units: list[tuple[str, str]] = field(default_factory=list)
     analysis_unit: str | None = None
+    analysis_units: list[tuple[str, str]] = field(default_factory=list)
     universe: str | None = None
+    universes: list[tuple[str, str]] = field(default_factory=list)
+    data_kinds: list[tuple[str, str]] = field(default_factory=list)
     methodology: str | None = None
     sampling_procedure: str | None = None
     collection_mode: str | None = None
+    data_collectors: list[str] = field(default_factory=list)
+    collection_frequency: str | None = None
+    research_instrument: str | None = None
+    collection_situation: str | None = None
+    weighting: str | None = None
+    related_studies: list[str] = field(default_factory=list)
     titles: list[tuple[str, str]] = field(default_factory=list)
     sub_titles: list[tuple[str, str]] = field(default_factory=list)
     alt_titles: list[tuple[str, str]] = field(default_factory=list)

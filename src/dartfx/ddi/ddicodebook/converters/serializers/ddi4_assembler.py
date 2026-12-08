@@ -29,6 +29,67 @@ class Ddi4ModelAssembler:
             return [m4.LangString(language=self.doc.language or "en", value=fallback_val)]
         return []
 
+    @staticmethod
+    def _to_cogs_date(raw: str | None) -> m4.CogsDate | None:
+        if not raw or not raw.strip():
+            return None
+        try:
+            return m4.CogsDate.from_xml_text(raw.strip())
+        except (ValueError, TypeError):
+            return None
+
+    def _to_date_type(self, start: str | None, end: str | None = None) -> m4.DateType | None:
+        if not start and not end:
+            return None
+        if start and (not end or start == end):
+            cogs_d = self._to_cogs_date(start)
+            if cogs_d is not None:
+                return m4.DateType(simple_date=cogs_d)
+            return m4.DateType(historical_date=m4.HistoricalDateType(non_iso_date=start))
+        s_cogs = self._to_cogs_date(start)
+        e_cogs = self._to_cogs_date(end)
+        if s_cogs is not None or e_cogs is not None:
+            return m4.DateType(
+                start_date=s_cogs,
+                historical_start_date=m4.HistoricalDateType(non_iso_date=start) if start and s_cogs is None else None,
+                end_date=e_cogs,
+                historical_end_date=m4.HistoricalDateType(non_iso_date=end) if end and e_cogs is None else None,
+            )
+        return m4.DateType(
+            historical_start_date=m4.HistoricalDateType(non_iso_date=start) if start else None,
+            historical_end_date=m4.HistoricalDateType(non_iso_date=end) if end else None,
+        )
+
+    def _to_reference_date(self, start: str | None, end: str | None = None) -> m4.ReferenceDateType | None:
+        dt = self._to_date_type(start, end)
+        if dt is None:
+            return None
+        return m4.ReferenceDateType(
+            simple_date=dt.simple_date,
+            historical_date=dt.historical_date,
+            start_date=dt.start_date,
+            historical_start_date=dt.historical_start_date,
+            end_date=dt.end_date,
+            historical_end_date=dt.historical_end_date,
+        )
+
+    @staticmethod
+    def _to_intl_code_values(
+        entries: list[tuple[str, str, str | None, str | None]],
+    ) -> list[m4.InternationalCodeValueType]:
+        result: list[m4.InternationalCodeValueType] = []
+        for lang, val, vocab, vocab_uri in entries:
+            if not val:
+                continue
+            result.append(
+                m4.InternationalCodeValueType(
+                    multilingual_string_value=m4.LangString(language=lang, value=val),
+                    controlled_vocabulary_name=vocab,
+                    controlled_vocabulary_urn=vocab_uri,
+                )
+            )
+        return result
+
     def assemble(self) -> m4.StudyUnit:
         # 1. Categories
         m4_categories: dict[str, m4.Category] = {}
@@ -181,20 +242,200 @@ class Ddi4ModelAssembler:
             )
             m4_questions[q.id] = m4_q
 
-        # QuestionScheme & DataCollection
+        # QuestionScheme, Methodology, CollectionEvent, ProcessingEvent & DataCollection
+        su = self.doc.study_unit
         m4_question_scheme = None
         m4_data_collection = None
-        if m4_questions or self.doc.study_unit.methodology or self.doc.study_unit.sampling_procedure:
-            qs_id = self.doc.question_scheme_id or f"qs_{self.doc.id}"
-            qs_urn = self.doc.question_scheme_urn or f"urn:ddi:{self.doc.agency}:{qs_id}:{self.doc.version}"
-            m4_question_scheme = m4.QuestionScheme(
-                id=qs_id,
-                agency=self.doc.agency,
-                version=self.doc.version,
-                urn=qs_urn,
-                question_scheme_name=self._to_lang_strings(None, f"Question Scheme for {self.doc.id}"),
-                question_item_reference=list(m4_questions.values()),
-            )
+        m4_methodology = None
+        m4_instruments: list[m4.Instrument] = []
+        m4_collector_orgs: list[m4.Organization] = []
+        m4_processing_event_scheme = None
+        m4_processing_events: list[m4.ProcessingEvent] = []
+        m4_weightings: list[m4.Weighting] = []
+
+        has_dc_content = bool(
+            m4_questions
+            or su.methodology
+            or su.sampling_procedure
+            or su.collection_mode
+            or su.data_collectors
+            or su.collection_dates
+            or su.collection_frequency
+            or su.research_instrument
+            or su.collection_situation
+            or su.weighting
+            or su.software
+        )
+        if has_dc_content:
+            if m4_questions:
+                qs_id = self.doc.question_scheme_id or f"qs_{self.doc.id}"
+                qs_urn = self.doc.question_scheme_urn or f"urn:ddi:{self.doc.agency}:{qs_id}:{self.doc.version}"
+                m4_question_scheme = m4.QuestionScheme(
+                    id=qs_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=qs_urn,
+                    question_scheme_name=self._to_lang_strings(None, f"Question Scheme for {self.doc.id}"),
+                    question_item_reference=list(m4_questions.values()),
+                )
+
+            if su.methodology or su.sampling_procedure or su.software:
+                meth_id = f"meth_{self.doc.id}"
+                meth_urn = f"urn:ddi:{self.doc.agency}:{meth_id}:{self.doc.version}"
+                sw_list = [
+                    m4.SoftwareType(
+                        software_name=self._to_lang_strings(None, sw_name),
+                        software_version=sw_ver,
+                        date=self._to_date_type(sw_date),
+                    )
+                    for sw_name, sw_ver, sw_date in su.software
+                ]
+                m4_methodology = m4.Methodology(
+                    id=meth_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=meth_urn,
+                    time_method=[
+                        m4.TimeMethodType(
+                            id=f"tm_{self.doc.id}",
+                            agency=self.doc.agency,
+                            description=self._to_lang_strings(None, su.methodology),
+                        )
+                    ]
+                    if su.methodology
+                    else [],
+                    sampling_procedure=[
+                        m4.SamplingProcedureType(
+                            id=f"sp_{self.doc.id}",
+                            agency=self.doc.agency,
+                            description=self._to_lang_strings(None, su.sampling_procedure),
+                        )
+                    ]
+                    if su.sampling_procedure
+                    else [],
+                    data_collection_software=sw_list,
+                )
+
+            if su.research_instrument:
+                inst_id = f"inst_{self.doc.id}"
+                inst_urn = f"urn:ddi:{self.doc.agency}:{inst_id}:{self.doc.version}"
+                m4_instruments.append(
+                    m4.Instrument(
+                        id=inst_id,
+                        agency=self.doc.agency,
+                        version=self.doc.version,
+                        urn=inst_urn,
+                        description=self._to_lang_strings(None, su.research_instrument),
+                    )
+                )
+
+            for idx, dc_org_name in enumerate(su.data_collectors, start=1):
+                org_id = f"org_dc_{idx}_{self.doc.id}"
+                org_urn = f"urn:ddi:{self.doc.agency}:{org_id}:{self.doc.version}"
+                m4_collector_orgs.append(
+                    m4.Organization(
+                        id=org_id,
+                        agency=self.doc.agency,
+                        version=self.doc.version,
+                        urn=org_urn,
+                        organization_identification=m4.OrganizationIdentificationType(
+                            organization_name=[
+                                m4.OrganizationNameType(
+                                    multilingual_string_value=self._to_lang_strings(None, dc_org_name),
+                                    is_formal=True,
+                                    is_preferred=True,
+                                )
+                            ]
+                        ),
+                    )
+                )
+
+            collection_events: list[m4.CollectionEventType] = []
+            if (
+                su.collection_mode
+                or m4_collector_orgs
+                or su.collection_dates
+                or su.collection_frequency
+                or m4_instruments
+                or su.collection_situation
+            ):
+                ce_date = (
+                    self._to_date_type(su.collection_dates[0], su.collection_dates[1]) if su.collection_dates else None
+                )
+                ce_freq = (
+                    [
+                        m4.DataCollectionFrequencyType(
+                            intended_frequency=m4.CodeValueType(string_value=su.collection_frequency)
+                        )
+                    ]
+                    if su.collection_frequency
+                    else []
+                )
+                ce_modes = (
+                    [
+                        m4.ModeOfCollectionType(
+                            id=f"moc_{self.doc.id}",
+                            agency=self.doc.agency,
+                            description=self._to_lang_strings(None, su.collection_mode),
+                        )
+                    ]
+                    if su.collection_mode
+                    else []
+                )
+                ce_situ = (
+                    [
+                        m4.CollectionSituationType(
+                            id=f"csit_{self.doc.id}",
+                            agency=self.doc.agency,
+                            description=self._to_lang_strings(None, su.collection_situation),
+                        )
+                    ]
+                    if su.collection_situation
+                    else []
+                )
+                collection_events.append(
+                    m4.CollectionEventType(
+                        id=f"ce_{self.doc.id}",
+                        agency=self.doc.agency,
+                        data_collector_organization_reference=list(m4_collector_orgs),
+                        data_collection_date=ce_date,
+                        data_collection_frequency=ce_freq,
+                        mode_of_collection=ce_modes,
+                        instrument_reference=list(m4_instruments),
+                        collection_situation=ce_situ,
+                    )
+                )
+
+            if su.weighting:
+                w_id = f"wt_{self.doc.id}"
+                w_urn = f"urn:ddi:{self.doc.agency}:{w_id}:{self.doc.version}"
+                m4_w = m4.Weighting(
+                    id=w_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=w_urn,
+                    description=self._to_lang_strings(None, su.weighting),
+                )
+                m4_weightings.append(m4_w)
+                pe_id = f"pe_{self.doc.id}"
+                pe_urn = f"urn:ddi:{self.doc.agency}:{pe_id}:{self.doc.version}"
+                m4_pe = m4.ProcessingEvent(
+                    id=pe_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=pe_urn,
+                    weighting_reference=[m4_w],
+                )
+                m4_processing_events.append(m4_pe)
+                pes_id = f"pes_{self.doc.id}"
+                pes_urn = f"urn:ddi:{self.doc.agency}:{pes_id}:{self.doc.version}"
+                m4_processing_event_scheme = m4.ProcessingEventScheme(
+                    id=pes_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=pes_urn,
+                    processing_event_reference=m4_processing_events,
+                )
 
             dc_id = self.doc.data_collection_id or f"dc_{self.doc.id}"
             dc_urn = self.doc.data_collection_urn or f"urn:ddi:{self.doc.agency}:{dc_id}:{self.doc.version}"
@@ -204,7 +445,11 @@ class Ddi4ModelAssembler:
                 version=self.doc.version,
                 urn=dc_urn,
                 data_collection_module_name=self._to_lang_strings(None, f"Data Collection for {self.doc.id}"),
-                question_scheme_reference=[m4_question_scheme],
+                methodology_reference=m4_methodology,
+                collection_event=collection_events,
+                question_scheme_reference=[m4_question_scheme] if m4_question_scheme else [],
+                instrument_reference=m4_instruments,
+                processing_event_scheme_reference=[m4_processing_event_scheme] if m4_processing_event_scheme else [],
             )
 
         # 4. Variables
@@ -416,24 +661,197 @@ class Ddi4ModelAssembler:
             )
             m4_phys_instances.append(m4_pi)
 
-        # 7. StudyUnit Citation & Coverage
+        # 7. StudyUnit Citation, Coverage, Series, Universe, OtherMaterial
         cit_creators = [
             m4.CreatorType(creator_name=m4.BibliographicNameType(name=self._to_lang_strings(None, c)))
-            for c in self.doc.study_unit.creators
+            for c in su.creators
         ]
         cit_publishers = [
-            m4.PublisherType(publisher_name=m4.BibliographicNameType(name=self._to_lang_strings(None, p)))
-            for p in self.doc.study_unit.publishers
+            m4.PublisherType(
+                publisher_name=m4.BibliographicNameType(name=self._to_lang_strings(None, p)),
+                publisher_role=[m4.CodeValueType(string_value="Producer")],
+            )
+            for p in su.publishers
         ]
+        cit_publishers.extend(
+            m4.PublisherType(
+                publisher_name=m4.BibliographicNameType(name=self._to_lang_strings(None, d)),
+                publisher_role=[m4.CodeValueType(string_value="Distributor")],
+            )
+            for d in su.distributors
+        )
+        cit_contributors: list[m4.ContributorType] = [
+            m4.ContributorType(
+                contributor_name=m4.BibliographicNameType(name=self._to_lang_strings(None, name)),
+                contributor_role=[m4.CodeValueType(string_value=role)] if role else [],
+            )
+            for name, role in su.contributors
+        ]
+        cit_contributors.extend(
+            m4.ContributorType(
+                contributor_name=m4.BibliographicNameType(name=self._to_lang_strings(None, dep)),
+                contributor_role=[m4.CodeValueType(string_value="Depositor")],
+            )
+            for dep in su.depositors
+        )
+        for ct_name, ct_email, _ in su.contacts:
+            display_name = f"{ct_name} ({ct_email})" if ct_name and ct_email else (ct_name or ct_email or "")
+            if display_name:
+                cit_contributors.append(
+                    m4.ContributorType(
+                        contributor_name=m4.BibliographicNameType(name=self._to_lang_strings(None, display_name)),
+                        contributor_role=[m4.CodeValueType(string_value="Contact")],
+                    )
+                )
 
-        su = self.doc.study_unit
+        intl_identifiers = []
+        for id_agency, id_val, _ in su.identifiers:
+            managing = id_agency
+            if not managing and id_val.lower().startswith("doi:"):
+                managing = "DOI"
+            intl_identifiers.append(
+                m4.InternationalIdentifierType(
+                    identifier_content=id_val,
+                    managing_agency=m4.CodeValueType(string_value=managing) if managing else None,
+                )
+            )
+
+        pub_date_raw = su.dist_dates[0] if su.dist_dates else (su.prod_dates[0] if su.prod_dates else None)
         m4_citation = m4.CitationType(
             title=self._to_lang_strings(su.titles, su.title),
             sub_title=self._to_lang_strings(su.sub_titles, su.sub_title),
             alternate_title=self._to_lang_strings(su.alt_titles, su.alt_title),
             creator=cit_creators,
             publisher=cit_publishers,
+            contributor=cit_contributors,
+            publication_date=self._to_date_type(pub_date_raw),
+            international_identifier=intl_identifiers,
+            copyright=self._to_lang_strings(su.copyrights),
         )
+
+        # Series Statement
+        m4_series = [
+            m4.SeriesStatementType(
+                series_name=self._to_lang_strings(None, ser_name),
+                series_description=self._to_lang_strings(None, ser_info),
+                series_repository_location=[ser_uri] if ser_uri else [],
+            )
+            for ser_name, ser_info, ser_uri in su.series
+        ]
+
+        # Coverage (Topical, Temporal, Spatial)
+        m4_topical_cov = None
+        if su.keywords or su.topics:
+            m4_topical_cov = m4.TopicalCoverageType(
+                id=f"tc_{su.id}",
+                agency=su.agency,
+                keyword=self._to_intl_code_values(su.keywords),
+                subject=self._to_intl_code_values(su.topics),
+            )
+
+        m4_temporal_cov = None
+        if su.temporal_coverage:
+            ref_date = self._to_reference_date(su.temporal_coverage[0], su.temporal_coverage[1])
+            if ref_date is not None:
+                m4_temporal_cov = m4.TemporalCoverageType(
+                    id=f"tempc_{su.id}",
+                    agency=su.agency,
+                    reference_date=[ref_date],
+                )
+
+        m4_spatial_cov = None
+        if su.spatial_coverage or su.geographic_units:
+            spatial_descs = self._to_lang_strings([(self.doc.language or "en", s) for s in su.spatial_coverage])
+            spatial_descs.extend(self._to_lang_strings(su.geographic_units))
+            m4_spatial_cov = m4.GeographicCoverageType(
+                id=f"sc_{su.id}",
+                agency=su.agency,
+                description=spatial_descs,
+            )
+
+        m4_coverage = None
+        if m4_topical_cov or m4_temporal_cov or m4_spatial_cov:
+            m4_coverage = m4.CoverageType(
+                topical_coverage=m4_topical_cov,
+                temporal_coverage=m4_temporal_cov,
+                spatial_coverage=m4_spatial_cov,
+            )
+
+        # Universe & ConceptualComponent
+        m4_conceptual_component = None
+        m4_universe_scheme = None
+        m4_universe = None
+        if su.universe or su.universes:
+            u_id = f"u_{self.doc.id}"
+            u_urn = f"urn:ddi:{self.doc.agency}:{u_id}:{self.doc.version}"
+            m4_universe = m4.Universe(
+                id=u_id,
+                agency=self.doc.agency,
+                version=self.doc.version,
+                urn=u_urn,
+                description=self._to_lang_strings(su.universes, su.universe),
+            )
+            us_id = f"us_{self.doc.id}"
+            us_urn = f"urn:ddi:{self.doc.agency}:{us_id}:{self.doc.version}"
+            m4_universe_scheme = m4.UniverseScheme(
+                id=us_id,
+                agency=self.doc.agency,
+                version=self.doc.version,
+                urn=us_urn,
+                universe_reference=[m4_universe],
+            )
+            cc_id = self.doc.conceptual_component_id or f"cc_{self.doc.id}"
+            cc_urn = self.doc.conceptual_component_urn or f"urn:ddi:{self.doc.agency}:{cc_id}:{self.doc.version}"
+            m4_conceptual_component = m4.ConceptualComponent(
+                id=cc_id,
+                agency=self.doc.agency,
+                version=self.doc.version,
+                urn=cc_urn,
+                conceptual_component_module_name=self._to_lang_strings(None, f"Conceptual Component for {self.doc.id}"),
+                universe_scheme_reference=[m4_universe_scheme],
+            )
+
+        # OtherMaterialScheme (Related Studies & Holdings)
+        m4_other_material_scheme = None
+        m4_other_materials: list[m4.OtherMaterial] = []
+        for idx, rs in enumerate(su.related_studies, start=1):
+            om_id = f"om_rel_{idx}_{self.doc.id}"
+            om_urn = f"urn:ddi:{self.doc.agency}:{om_id}:{self.doc.version}"
+            m4_other_materials.append(
+                m4.OtherMaterial(
+                    id=om_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=om_urn,
+                    type_of_material=m4.CodeValueType(string_value="RelatedStudy"),
+                    description=self._to_lang_strings(None, rs),
+                )
+            )
+        for idx, (h_uri, h_loc, h_txt) in enumerate(su.holdings, start=1):
+            om_id = f"om_hold_{idx}_{self.doc.id}"
+            om_urn = f"urn:ddi:{self.doc.agency}:{om_id}:{self.doc.version}"
+            desc_text = " - ".join(part for part in (h_loc, h_txt) if part) or None
+            m4_other_materials.append(
+                m4.OtherMaterial(
+                    id=om_id,
+                    agency=self.doc.agency,
+                    version=self.doc.version,
+                    urn=om_urn,
+                    type_of_material=m4.CodeValueType(string_value="Holdings"),
+                    description=self._to_lang_strings(None, desc_text),
+                    external_url_reference=[h_uri] if h_uri else [],
+                )
+            )
+        if m4_other_materials:
+            oms_id = f"oms_{self.doc.id}"
+            oms_urn = f"urn:ddi:{self.doc.agency}:{oms_id}:{self.doc.version}"
+            m4_other_material_scheme = m4.OtherMaterialScheme(
+                id=oms_id,
+                agency=self.doc.agency,
+                version=self.doc.version,
+                urn=oms_urn,
+                other_material_reference=m4_other_materials,
+            )
 
         # StudyUnit
         m4_study_unit = m4.StudyUnit(
@@ -443,6 +861,16 @@ class Ddi4ModelAssembler:
             urn=su.urn,
             citation=m4_citation,
             abstract=self._to_lang_strings(su.abstracts, su.abstract),
+            universe_reference=m4_universe,
+            series_statement=m4_series,
+            coverage=m4_coverage,
+            analysis_unit=[m4.CodeValueType(string_value=val) for _, val in su.analysis_units]
+            if su.analysis_units
+            else ([m4.CodeValueType(string_value=su.analysis_unit)] if su.analysis_unit else []),
+            analysis_units_covered=self._to_lang_strings(su.analysis_units, su.analysis_unit),
+            kind_of_data=[m4.KindOfDataType(string_value=val) for _, val in su.data_kinds],
+            other_material_scheme_reference=[m4_other_material_scheme] if m4_other_material_scheme else [],
+            conceptual_component_reference=[m4_conceptual_component] if m4_conceptual_component else [],
             data_collection_reference=[m4_data_collection] if m4_data_collection else [],
             logical_product_reference=[m4_logical_product],
             physical_instance_reference=m4_phys_instances,
@@ -450,6 +878,13 @@ class Ddi4ModelAssembler:
 
         # Collect ordered concrete items for ItemContainer and resource streams
         items: list[m4.CogsItem] = [m4_study_unit]
+        if m4_conceptual_component and m4_universe_scheme and m4_universe:
+            items.append(m4_conceptual_component)
+            items.append(m4_universe_scheme)
+            items.append(m4_universe)
+        if m4_other_material_scheme:
+            items.append(m4_other_material_scheme)
+            items.extend(m4_other_materials)
         if m4_logical_product:
             items.append(m4_logical_product)
         if m4_categories:
@@ -464,6 +899,14 @@ class Ddi4ModelAssembler:
             items.extend(m4_groups)
         if m4_data_collection:
             items.append(m4_data_collection)
+            if m4_methodology:
+                items.append(m4_methodology)
+            items.extend(m4_collector_orgs)
+            items.extend(m4_instruments)
+            if m4_processing_event_scheme:
+                items.append(m4_processing_event_scheme)
+                items.extend(m4_processing_events)
+                items.extend(m4_weightings)
             if m4_question_scheme:
                 items.append(m4_question_scheme)
                 items.extend(m4_questions.values())
