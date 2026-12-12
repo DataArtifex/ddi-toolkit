@@ -109,3 +109,10 @@ Compatibility Note
 The assistant layer defaults to ``model_1_1_0`` and remains backward compatible with ``model_1_0_0`` resources.
 - ``dartfx.ddi.ddicdi.assistants`` - High-level Assistant framework.
 - ``dartfx.ddi.ddicdi.specification`` - Specification introspection tools.
+
+Unified Validation Report
+-------------------------
+
+Use ``dartfx.ddi.ddicdi.utils.validate_ddi_cdi(data, profile="cdif", include_shacl=True)``
+to obtain a unified ``dartfx.utils.validation.ValidationReport`` combining cached ``pyshacl``
+validation (``inference="none"``) with SPARQL referential-integrity and CDIF alignment checks.

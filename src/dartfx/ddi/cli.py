@@ -402,12 +402,12 @@ def ddic_validate(
     setup_logging(loglevel)
     from dartfx.ddi.ddicodebook import utils as cb_utils
 
-    is_valid, report = cb_utils.validate_codebook_xml(ddifile, strict=strict, profile=profile)
+    report = cb_utils.validate_codebook(ddifile, strict=strict, profile=profile)
 
     if report_format == ValidationReportFormat.md:
-        rendered = cb_utils.validation_report_to_markdown(report)
+        rendered = report.to_markdown()
     else:
-        rendered = json.dumps(report, indent=2, ensure_ascii=False)
+        rendered = report.to_json(indent=2)
 
     if output is None:
         typer.echo(rendered)
@@ -415,7 +415,7 @@ def ddic_validate(
         output.write_text(rendered, encoding="utf-8")
         logging.info(f"Validation report written to {output}")
 
-    if not is_valid:
+    if not report.summary.valid or (report.summary.profile_conforms is False):
         raise typer.Exit(code=1)
 
 
@@ -832,11 +832,11 @@ def ddic_i18nmerge(
     console.print(f"  • Markdown report: [bold]{plan_md_path}[/bold]")
 
     if validate:
-        is_valid, report = cb_utils.validate_codebook_xml(merged_output_path)
-        if is_valid:
+        report = cb_utils.validate_codebook(merged_output_path)
+        if report.summary.valid and (report.summary.profile_conforms is not False):
             console.print("[green]✓ Merged XML validated successfully against DDI-Codebook rules.[/green]")
         else:
-            err_count = report["summary"]["error_count"]
+            err_count = report.summary.errors_count
             console.print(f"[yellow]⚠ Validation found {err_count} schema/business rule error(s).[/yellow]")
 
 

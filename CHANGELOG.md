@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.0] - 2026-12-12
+
+### Added
+- Added unified `ValidationReport` validators across all three DDI families (no XSD required):
+  - `ddicodebook.utils.validate_codebook()` (XML-to-Pydantic + NCName + YAML profiles).
+  - `ddicdi.utils.validate_ddi_cdi()` (cached `model_1_0_0.shacl.ttl` via `pyshacl` `inference="none"` + SPARQL referential integrity checks).
+  - `ddilifecycle.validate_lifecycle()` (Pydantic `4.0` JSON / `3.3` XML + `validate_ddi33_compatibility()` + profile rules).
+- Added `dartfx-utils` dependency.
+
+### Changed
+- Updated `ddi` CLI (`ddic-validate` and `ddic-i18nmerge --validate`) to use `validate_codebook()` and emit unified JSON/Markdown `ValidationReport` output.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added

@@ -519,3 +519,10 @@ API Reference
     :members:
     :undoc-members:
     :show-inheritance:
+
+Unified Validation Report
+-------------------------
+
+Use ``dartfx.ddi.ddilifecycle.validate_lifecycle(data, version="4.0", profile="recommended")``
+to obtain a unified ``dartfx.utils.validation.ValidationReport`` using Pydantic model validation,
+agency/ID/version integrity checks, and ``validate_ddi33_compatibility()`` (no XSD validation).

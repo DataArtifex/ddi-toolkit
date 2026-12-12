@@ -74,6 +74,7 @@ __all__ = [
     "codebook_to_lifecycle",
     "codebook_to_markdown",
     "extract_codebook_metadata",
+    "validate_codebook",
     "validate_codebook_xml",
     "validation_report_to_markdown",
 ]
@@ -314,6 +315,168 @@ def validate_codebook_xml(
         "metadata": metadata,
     }
     return is_valid, report
+
+
+def validate_codebook(
+    data: codeBookType | Path | str,
+    *,
+    profile: str | Path | Any | None = "recommended",
+    strict: bool = False,
+    include_profile: bool = True,
+    max_issues: int = 200,
+) -> Any:
+    """Validate a DDI-Codebook document and return a unified ``ValidationReport``.
+
+    Reuses the XML-to-Pydantic parser, NCName ID checks, and cached YAML
+    validation profiles (``recommended``, ``cessda``, ``ddi-lite``, ``cdif``,
+    ``schema``). No XSD validation is performed.
+    """
+    import time
+
+    from dartfx.utils.validation import (
+        ValidationIssue,
+        ValidationLevel,
+        ValidationReport,
+        ValidationSeverity,
+    )
+
+    from .profiles import load_profile, run_profile_rules
+
+    t0 = time.perf_counter()
+    issues: list[ValidationIssue] = []
+    engines_run = ["pydantic"]
+    profile_id: str | None = None
+    metadata: dict[str, Any] = {"engines_run": engines_run, "strict": strict}
+
+    codebook: codeBookType | None = None
+    parser_warning_handler = _ParserWarningCapture()
+    root_logger = logging.getLogger()
+    root_logger.addHandler(parser_warning_handler)
+    try:
+        codebook, parsed_meta, parse_errors = _parse_codebook_input(data)
+        metadata.update(parsed_meta)
+        for err in parse_errors:
+            issues.append(
+                ValidationIssue(
+                    code=err.get("code", "xml.parse_error"),
+                    level=ValidationLevel.SCHEMA,
+                    severity=ValidationSeverity.ERROR,
+                    message=err.get("message", "XML parse error"),
+                    location=err.get("location", "xml"),
+                    engine="pydantic",
+                )
+            )
+    except ET.ParseError as exc:
+        issues.append(
+            ValidationIssue(
+                code="xml.parse_error",
+                level=ValidationLevel.SCHEMA,
+                severity=ValidationSeverity.ERROR,
+                message=str(exc),
+                location="xml",
+                engine="pydantic",
+            )
+        )
+    except Exception as exc:  # pragma: no cover - defensive fallback
+        issues.append(
+            ValidationIssue(
+                code="validation.exception",
+                level=ValidationLevel.SCHEMA,
+                severity=ValidationSeverity.ERROR,
+                message=str(exc),
+                location="runtime",
+                engine="pydantic",
+            )
+        )
+    finally:
+        root_logger.removeHandler(parser_warning_handler)
+
+    for err in _parser_warnings_to_errors(parser_warning_handler.messages):
+        issues.append(
+            ValidationIssue(
+                code=err.get("code", "xml.structure_error"),
+                level=ValidationLevel.SCHEMA,
+                severity=ValidationSeverity.ERROR,
+                message=err.get("message", "Structural XML error"),
+                location=err.get("location", "xml"),
+                engine="pydantic",
+            )
+        )
+
+    score: float | None = None
+    if codebook is not None:
+        ncname_issues = _validate_ncname_ids(codebook)
+        for ni in ncname_issues:
+            issues.append(
+                ValidationIssue(
+                    code=ni.get("code", "codebook.id.ncname"),
+                    level=ValidationLevel.SCHEMA,
+                    severity=ValidationSeverity.ERROR if strict else ValidationSeverity.WARNING,
+                    message=ni.get("message", "Invalid NCName ID"),
+                    location=ni.get("location", "#"),
+                    engine="pydantic",
+                )
+            )
+        metadata["variable_count"] = len(codebook.search_variables())
+
+        if include_profile and profile is not None:
+            active_profile = load_profile(profile)
+            profile_id = active_profile.profile.id
+            metadata["profile_name"] = active_profile.profile.name
+            engines_run.append("profile-rule")
+
+            prof_errors, prof_warnings, prof_infos, prof_checked = run_profile_rules(codebook, active_profile)
+            for item in prof_errors:
+                issues.append(
+                    ValidationIssue(
+                        code=item.get("code", "profile.error"),
+                        level=ValidationLevel.PROFILE,
+                        severity=ValidationSeverity.ERROR,
+                        message=item.get("message", ""),
+                        location=item.get("location", "#"),
+                        engine="profile-rule",
+                    )
+                )
+            for item in prof_warnings:
+                issues.append(
+                    ValidationIssue(
+                        code=item.get("code", "profile.warning"),
+                        level=ValidationLevel.PROFILE,
+                        severity=ValidationSeverity.WARNING,
+                        message=item.get("message", ""),
+                        location=item.get("location", "#"),
+                        engine="profile-rule",
+                    )
+                )
+            for item in prof_infos:
+                issues.append(
+                    ValidationIssue(
+                        code=item.get("code", "profile.info"),
+                        level=ValidationLevel.PROFILE,
+                        severity=ValidationSeverity.INFO,
+                        message=item.get("message", ""),
+                        location=item.get("location", "#"),
+                        engine="profile-rule",
+                    )
+                )
+            if prof_checked:
+                total_rules = len(prof_checked)
+                penalty = len(prof_errors) * 1.0 + len(prof_warnings) * 0.5
+                score = max(0.0, (1.0 - min(penalty, float(total_rules)) / float(total_rules)) * 100.0)
+                metadata["checked_rule_count"] = total_rules
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return ValidationReport.from_issues(
+        spec="ddi-c@2.6",
+        profile=profile_id,
+        issues=issues,
+        strict=strict,
+        include_profile=include_profile,
+        score=score,
+        max_issues=max_issues,
+        duration_ms=elapsed_ms,
+        metadata=metadata,
+    )
 
 
 def validation_report_to_markdown(report: dict[str, Any]) -> str:

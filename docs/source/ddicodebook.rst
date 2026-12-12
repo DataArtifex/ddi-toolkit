@@ -309,3 +309,10 @@ API Reference
     :members:
     :undoc-members:
     :show-inheritance:
+
+Unified Validation Report
+-------------------------
+
+Use ``dartfx.ddi.ddicodebook.utils.validate_codebook(data, profile="recommended", strict=False)``
+to obtain a unified ``dartfx.utils.validation.ValidationReport`` (JSON / Markdown) reusing the
+XML-to-Pydantic parser, NCName ID checks, and declarative YAML profiles (no XSD validation).

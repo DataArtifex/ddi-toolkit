@@ -27,6 +27,7 @@ from .utils import (
     to_dict,
     to_json,
 )
+from .validator import validate_lifecycle
 
 __all__ = [
     "ChildElementProfile",
@@ -54,4 +55,5 @@ __all__ = [
     "to_dict",
     "to_json",
     "validate_ddi33_compatibility",
+    "validate_lifecycle",
 ]

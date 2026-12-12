@@ -472,3 +472,11 @@ ddi-toolkit/
 3. Commit your changes: `git commit -am 'Add some feature'`
 4. Push to the branch: `git push origin my-new-feature`
 5. Submit a pull request :D
+
+## Unified Validation (`ValidationReport`)
+
+All three DDI families emit the shared `dartfx.utils.validation.ValidationReport` (no XSD required):
+
+- **DDI-Codebook**: `dartfx.ddi.ddicodebook.utils.validate_codebook(data, profile="recommended", strict=False)`
+- **DDI-CDI**: `dartfx.ddi.ddicdi.utils.validate_ddi_cdi(data, profile="cdif", include_shacl=True)` (cached `pyshacl` `inference="none"` + SPARQL referential integrity checks)
+- **DDI-Lifecycle**: `dartfx.ddi.ddilifecycle.validate_lifecycle(data, version="4.0", profile="recommended")` (Pydantic + DDI 3.3 compatibility checks)
