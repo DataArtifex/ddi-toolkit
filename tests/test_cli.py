@@ -255,7 +255,7 @@ def test_cli_ddic_validate_profiles(tmp_path):
     cb_path = os.path.join(data_dir(), "codebook/NES1948.xml")
     res = runner.invoke(app, ["ddic-validate", cb_path, "--profile", "recommended"])
     assert res.exit_code == 0
-    assert "VALID" in res.stdout
+    assert "**Schema Valid (Level 1):** `Yes`" in res.stdout
     assert "recommended" in res.stdout
 
     # Codebook without @ID or fileDscr
@@ -265,12 +265,12 @@ def test_cli_ddic_validate_profiles(tmp_path):
     # Under schema profile: valid (0 errors)
     res_schema = runner.invoke(app, ["ddic-validate", str(no_id_xml), "--profile", "schema"])
     assert res_schema.exit_code == 0
-    assert "VALID" in res_schema.stdout
+    assert "**Schema Valid (Level 1):** `Yes`" in res_schema.stdout
 
     # Under CDIF profile: invalid (missing @ID is an error)
     res_cdif = runner.invoke(app, ["ddic-validate", str(no_id_xml), "--profile", "cdif"])
     assert res_cdif.exit_code == 1
-    assert "INVALID" in res_cdif.stdout
+    assert "**Profile Conforms (Level 2):** `No`" in res_cdif.stdout
 
 
 def test_cli_profile_codebook_default_markdown(tmp_path, monkeypatch):

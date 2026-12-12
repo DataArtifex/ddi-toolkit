@@ -208,13 +208,14 @@ def validate_ddi_cdi(
                     rows = []
                 if rows:
                     for row in rows[:20]:
+                        loc = str(row[0]) if not isinstance(row, bool) and hasattr(row, "__getitem__") else "#"
                         issues.append(
                             ValidationIssue(
                                 code=code,
                                 level=ValidationLevel.PROFILE,
                                 severity=ValidationSeverity.WARNING,
                                 message=msg,
-                                location=str(row[0]),
+                                location=loc,
                                 dimension="integrity",
                                 engine="sparql-integrity",
                             )
