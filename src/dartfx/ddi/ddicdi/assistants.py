@@ -264,7 +264,7 @@ class CdiResourceAssistant(CdiAssistant):
             if uri:
                 uris.append(URIRef(str(uri)))
 
-        field = resource.model_fields.get(target_property)
+        field = type(resource).model_fields.get(target_property)
         is_list = False
         if field:
             annotation = field.annotation

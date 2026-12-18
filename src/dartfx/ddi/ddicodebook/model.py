@@ -82,13 +82,25 @@ def loadxmlstring(xmlstring) -> codeBookType:
     return ddicodebook
 
 
+def _resolve_codebook_namespace(version: str | None) -> str:
+    if version and version.strip().startswith("2.5"):
+        return "ddi:codebook:2_5"
+    return "ddi:codebook:2_6"
+
+
+def _resolve_codebook_schema_version(version: str | None, default_namespace: str) -> str:
+    if (version and version.strip().startswith("2.5")) or default_namespace == "ddi:codebook:2_5":
+        return "2.5"
+    return "2.6"
+
+
 def savexml(
     codebook: codeBookType,
     file: str | Path,
     pretty: bool = True,
     encoding: str = "utf-8",
     xml_declaration: bool = True,
-    default_namespace: str = "ddi:codebook:2_6",
+    default_namespace: str | None = None,
 ) -> None:
     """Saves a DDI codebook to an XML file."""
     codebook.savexml(
@@ -424,12 +436,13 @@ class baseElementType(BaseModel):
 
         # Root element attributes for codeBook
         if cls.__name__ == "codeBookType":
+            schema_ver = _resolve_codebook_schema_version(getattr(self, "version", None), default_namespace or "")
             if not getattr(self, "version", None):
-                element.set("version", "2.6")
+                element.set("version", schema_ver)
             if default_namespace:
                 element.set(
                     "{http://www.w3.org/2001/XMLSchema-instance}schemaLocation",
-                    f"{default_namespace} https://ddialliance.org/Specification/DDI-Codebook/2.6/XMLSchema/codebook.xsd",
+                    f"{default_namespace} https://ddialliance.org/Specification/DDI-Codebook/{schema_ver}/XMLSchema/codebook.xsd",
                 )
 
         # 2. Text content
@@ -835,15 +848,16 @@ class codeBookType(baseElementType):
         pretty: bool = True,
         encoding: str = "utf-8",
         xml_declaration: bool = True,
-        default_namespace: str = "ddi:codebook:2_6",
+        default_namespace: str | None = None,
     ) -> str:
         """Serializes the codebook to a formatted XML string."""
-        if default_namespace:
-            ET.register_namespace("", default_namespace)
+        ns = default_namespace if default_namespace is not None else _resolve_codebook_namespace(self.version)
+        if ns:
+            ET.register_namespace("", ns)
         ET.register_namespace("xml", "http://www.w3.org/XML/1998/namespace")
         ET.register_namespace("xsi", "http://www.w3.org/2001/XMLSchema-instance")
 
-        elem = self.to_xml_element(tag_name="codeBook", default_namespace=default_namespace)
+        elem = self.to_xml_element(tag_name="codeBook", default_namespace=ns)
         if pretty:
             ET.indent(elem, space="  ")
         raw_bytes = ET.tostring(elem, encoding=encoding, xml_declaration=xml_declaration)
@@ -855,7 +869,7 @@ class codeBookType(baseElementType):
         pretty: bool = True,
         encoding: str = "utf-8",
         xml_declaration: bool = True,
-        default_namespace: str = "ddi:codebook:2_6",
+        default_namespace: str | None = None,
     ) -> None:
         """Saves the codebook to an XML file."""
         xml_str = self.to_xml_string(

@@ -107,6 +107,7 @@ def validate_ddi_cdi(
     include_shacl: bool = True,
     include_profile: bool = True,
     max_issues: int = 200,
+    min_severity: str = "warning",
 ) -> Any:
     """Validate a DDI-CDI RDF graph and return a unified ``ValidationReport``.
 
@@ -257,6 +258,7 @@ def validate_ddi_cdi(
         include_profile=include_profile,
         score=score,
         max_issues=max_issues,
+        min_severity=min_severity,
         duration_ms=elapsed_ms,
         metadata=metadata,
     )

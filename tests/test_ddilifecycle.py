@@ -609,3 +609,26 @@ def test_stream_ddil_question_item_code_domain():
     assert target_ddi40_json.exists()
     assert target_ddi40_subst_json.exists()
     assert target_ddi40_xml.exists()
+
+
+def test_cogs_value_model_dump_omits_empty_lists() -> None:
+    inst = ddilifecycle.model.DDIInstance(
+        urn="urn:ddi:org.example:inst1:1.0.0",
+        agency="org.example",
+        id="inst1",
+        version="1.0.0",
+        citation=ddilifecycle.model.CitationType(
+            title=[ddilifecycle.model.LangString(language="en", value="Sample Title")],
+        ),
+    )
+    dumped = inst.model_dump(exclude_none=True)
+    assert "user_id" not in dumped
+    assert "note" not in dumped
+    assert "dublin_core_abstract" not in dumped["citation"]
+    assert "copyright" not in dumped["citation"]
+    assert dumped["citation"]["title"][0]["value"] == "Sample Title"
+
+    json_str = inst.model_dump_json(indent=2, by_alias=True, exclude_none=True)
+    assert '"dublin_core_abstract"' not in json_str
+    assert ": []" not in json_str
+    assert '"Sample Title"' in json_str

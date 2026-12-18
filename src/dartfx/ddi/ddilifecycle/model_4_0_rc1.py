@@ -1065,6 +1065,14 @@ class _Context:
 
 
 
+def _omit_empty_lists(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: _omit_empty_lists(v) for k, v in obj.items() if not (isinstance(v, list) and len(v) == 0)}
+    if isinstance(obj, list):
+        return [_omit_empty_lists(item) for item in obj]
+    return obj
+
+
 class CogsValue(_PydanticBaseModel):
     model_config = _PydanticConfigDict(
         strict=True, extra="forbid", validate_assignment=True, allow_inf_nan=True,
@@ -1073,6 +1081,25 @@ class CogsValue(_PydanticBaseModel):
     _cogs_type: ClassVar[str] = ""
     _is_item: ClassVar[bool] = False
     _is_abstract: ClassVar[bool] = False
+
+    def model_dump(self, *args: Any, exclude_empty_lists: bool = True, **kwargs: Any) -> dict[str, Any]:
+        data: dict[str, Any] = super().model_dump(*args, **kwargs)
+        if exclude_empty_lists:
+            return dict(_omit_empty_lists(data))
+        return data
+
+    def model_dump_json(
+        self,
+        *args: Any,
+        indent: int | None = None,
+        exclude_empty_lists: bool = True,
+        **kwargs: Any,
+    ) -> str:
+        if exclude_empty_lists:
+            kwargs.pop("mode", None)
+            data = self.model_dump(*args, mode="json", exclude_empty_lists=True, **kwargs)
+            return json.dumps(data, indent=indent, ensure_ascii=False)
+        return super().model_dump_json(*args, indent=indent, **kwargs)
 
     def _to_dict_with_context(self, context: _Context, *, include_type: bool = False) -> dict[str, Any]:
         if self._is_abstract:

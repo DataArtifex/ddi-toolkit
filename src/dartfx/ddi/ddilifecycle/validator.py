@@ -172,6 +172,7 @@ def validate_lifecycle(
     strict: bool = False,
     include_profile: bool = True,
     max_issues: int = 200,
+    min_severity: ValidationSeverity | str = ValidationSeverity.WARNING,
 ) -> ValidationReport:
     """Validate a DDI-Lifecycle artifact (4.0 JSON or 3.3 XML) without XSD."""
     t0 = time.perf_counter()
@@ -263,6 +264,7 @@ def validate_lifecycle(
         include_profile=include_profile,
         score=score,
         max_issues=max_issues,
+        min_severity=min_severity,
         duration_ms=elapsed_ms,
         metadata={"engines_run": engines_run, "strict": strict},
     )
