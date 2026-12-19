@@ -3,6 +3,7 @@
 
 """Validation profile definitions and runner for DDI-Codebook."""
 
+from .docs import generate_builtin_profile_docs, profile_to_html, profile_to_markdown
 from .models import (
     ProfileDefinition,
     ProfileMetadata,
@@ -18,8 +19,11 @@ __all__ = [
     "ProfileRule",
     "ValidationProfile",
     "ValidationSeverity",
+    "generate_builtin_profile_docs",
     "get_builtin_profile",
     "list_builtin_profiles",
     "load_profile",
+    "profile_to_html",
+    "profile_to_markdown",
     "run_profile_rules",
 ]

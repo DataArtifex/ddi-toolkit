@@ -148,6 +148,9 @@ def _resolve_context_elements(root: Any, context_path: str) -> list[tuple[Any, s
 
 def _resolve_target_values(obj: Any, target_path: str, base_loc: str) -> list[tuple[Any, str]]:
     """Resolve target path starting from obj to retrieve (value, xpath_location) pairs."""
+    if target_path.strip() == ".":
+        return [(obj, base_loc)]
+
     tokens = [t for t in target_path.strip("/").split("/") if t]
     if tokens and tokens[0].lower() in ("codebook", "codebooktype") and base_loc == "codeBook":
         tokens = tokens[1:]
@@ -190,6 +193,25 @@ def _resolve_target_values(obj: Any, target_path: str, base_loc: str) -> list[tu
         current = next_step
 
     return current
+
+
+def _extract_text_values(val: Any) -> list[str]:
+    """Extract non-empty stripped string values from scalars, lists, or model elements with .content."""
+    if val is None:
+        return []
+    if isinstance(val, list):
+        result: list[str] = []
+        for item in val:
+            result.extend(_extract_text_values(item))
+        return result
+    if isinstance(val, str):
+        stripped = val.strip()
+        return [stripped] if stripped else []
+    content = getattr(val, "content", None)
+    if content is not None:
+        return _extract_text_values(content)
+    text = str(val).strip()
+    return [text] if text else []
 
 
 def _is_value_missing(val: Any) -> bool:
@@ -337,12 +359,26 @@ def run_profile_rules(
                         violation = True
 
                 elif rule.rule == "ncname":
-                    if target_val and not is_valid_ncname(str(target_val)):
+                    text_vals = _extract_text_values(target_val)
+                    if any(not is_valid_ncname(v) for v in text_vals):
                         violation = True
 
                 elif rule.rule == "pattern" and rule.pattern:
-                    if target_val and not re.search(rule.pattern, str(target_val)):
+                    text_vals = _extract_text_values(target_val)
+                    if any(not re.search(rule.pattern, v) for v in text_vals):
                         violation = True
+
+                elif rule.rule == "enum" and rule.values is not None:
+                    if rule.case_sensitive:
+                        allowed = {v.strip() for v in rule.values}
+                        text_vals = _extract_text_values(target_val)
+                        if any(v not in allowed for v in text_vals):
+                            violation = True
+                    else:
+                        allowed = {v.strip().lower() for v in rule.values}
+                        text_vals = _extract_text_values(target_val)
+                        if any(v.lower() not in allowed for v in text_vals):
+                            violation = True
 
                 elif rule.rule == "prohibited":
                     if not _is_value_missing(target_val):

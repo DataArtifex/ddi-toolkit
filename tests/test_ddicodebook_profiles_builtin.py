@@ -12,17 +12,29 @@ from dartfx.ddi.ddicodebook.model import (
     citationType,
     codeBookType,
     collDateType,
+    conceptualTextType,
+    dataCollType,
+    dataDscrType,
+    dataKindType,
+    methodType,
     nationType,
     simpleTextType,
     stdyDscrType,
     stdyInfoType,
     sumDscrType,
     titlStmtType,
+    varGrpType,
+    varType,
 )
 from dartfx.ddi.ddicodebook.profiler import analyze_ddic_profile
 from dartfx.ddi.ddicodebook.profiles import (
+    ProfileDefinition,
+    ValidationProfile,
+    generate_builtin_profile_docs,
     list_builtin_profiles,
     load_profile,
+    profile_to_html,
+    profile_to_markdown,
     run_profile_rules,
 )
 from dartfx.ddi.ddicodebook.utils import validate_codebook_xml
@@ -38,7 +50,7 @@ def test_list_builtin_profiles_dynamic_discovery():
     profiles = list_builtin_profiles()
     assert isinstance(profiles, list)
     assert profiles == sorted(profiles)
-    for expected in ("cdif", "cessda", "ddi-lite", "recommended", "schema"):
+    for expected in ("cdif", "cessda", "ddi-lite", "recommended", "schema", "wb-ihsn"):
         assert expected in profiles
 
 
@@ -160,3 +172,238 @@ def test_cli_ddic_validate_and_profile_new_profiles(tmp_path):
     assert res_prof.exit_code == 0
     assert out_md.exists()
     assert "CESSDA DDI-Codebook Recommendations" in out_md.read_text(encoding="utf-8")
+
+
+def test_enum_and_self_target_pattern_rules():
+    profile = ProfileDefinition.model_validate(
+        {
+            "profile": {"id": "test-enum", "name": "Test Enum Profile"},
+            "rules": [
+                {
+                    "id": "test.idno.nospace",
+                    "context": "codeBook/stdyDscr/citation/titlStmt/IDNo",
+                    "target": ".",
+                    "rule": "pattern",
+                    "pattern": r"^\S+$",
+                    "severity": "warning",
+                    "message": "IDNo must not contain spaces",
+                },
+                {
+                    "id": "test.event.cs",
+                    "context": "codeBook/stdyDscr/stdyInfo/sumDscr/collDate",
+                    "target": "@event",
+                    "rule": "enum",
+                    "values": ["start", "end", "single"],
+                    "case_sensitive": True,
+                    "severity": "warning",
+                    "message": "Invalid event",
+                },
+                {
+                    "id": "test.datakind.ci",
+                    "context": "codeBook/stdyDscr/stdyInfo/sumDscr/dataKind",
+                    "target": ".",
+                    "rule": "enum",
+                    "values": ["ssd", "cen"],
+                    "case_sensitive": False,
+                    "severity": "warning",
+                    "message": "Invalid dataKind",
+                },
+            ],
+        }
+    )
+
+    cb_bad = codeBookType(
+        stdyDscr=[
+            stdyDscrType(
+                citation=[
+                    citationType(
+                        titlStmt=titlStmtType(
+                            titl=simpleTextType(content="Test"),
+                            IDNo=[IDNoType(content="BAD ID")],
+                        )
+                    )
+                ],
+                stdyInfo=[
+                    stdyInfoType(
+                        sumDscr=[
+                            sumDscrType(
+                                collDate=[collDateType(event="START")],
+                                dataKind=[dataKindType(content="unknown")],
+                            )
+                        ]
+                    )
+                ],
+            )
+        ]
+    )
+    errs, warns, _, _ = run_profile_rules(cb_bad, profile)
+    assert errs == []
+    warn_codes = {w["code"] for w in warns}
+    assert warn_codes == {"test.idno.nospace", "test.event.cs", "test.datakind.ci"}
+
+    cb_good = codeBookType(
+        stdyDscr=[
+            stdyDscrType(
+                citation=[
+                    citationType(
+                        titlStmt=titlStmtType(
+                            titl=simpleTextType(content="Test"),
+                            IDNo=[IDNoType(content="OK_ID_01")],
+                        )
+                    )
+                ],
+                stdyInfo=[
+                    stdyInfoType(
+                        sumDscr=[
+                            sumDscrType(
+                                collDate=[collDateType(event="start"), collDateType()],
+                                dataKind=[dataKindType(content="SSD")],
+                            )
+                        ]
+                    )
+                ],
+            )
+        ]
+    )
+    errs_ok, warns_ok, _, _ = run_profile_rules(cb_good, profile)
+    assert errs_ok == []
+    assert warns_ok == []
+
+
+def test_wb_ihsn_profile_validation_and_cli(tmp_path):
+    prof_by_str = load_profile("wb-ihsn")
+    prof_by_enum = load_profile(ValidationProfile.WB_IHSN.value)
+    assert prof_by_str.profile.id == "wb-ihsn"
+    assert prof_by_enum.profile.id == "wb-ihsn"
+    assert prof_by_str.profile.target_standard == "DDI-C 2.5 / 2.6"
+
+    cb = codeBookType(
+        stdyDscr=[
+            stdyDscrType(
+                citation=[
+                    citationType(
+                        titlStmt=titlStmtType(
+                            titl=simpleTextType(content=""),
+                            IDNo=[IDNoType(content="BAD ID")],
+                        )
+                    )
+                ],
+                stdyInfo=[
+                    stdyInfoType(
+                        sumDscr=[
+                            sumDscrType(
+                                collDate=[collDateType(date="2020/01/01", event="bogus")],
+                                dataKind=[dataKindType(content="invalid_kind")],
+                            )
+                        ]
+                    )
+                ],
+                method=[
+                    methodType(
+                        dataColl=[
+                            dataCollType(
+                                collMode=[conceptualTextType(content="carrier_pigeon")],
+                            )
+                        ]
+                    )
+                ],
+            )
+        ],
+        dataDscr=[
+            dataDscrType(
+                varGrp=[varGrpType(id="VG1", type="invalid_group")],
+                var=[varType(id="V1", files="F1")],
+            )
+        ],
+    )
+
+    errs, warns, _, _ = run_profile_rules(cb, prof_by_str)
+    err_codes = {e["code"] for e in errs}
+    warn_codes = {w["code"] for w in warns}
+
+    # Required errors
+    assert "wb_ihsn.stdydscr.titl" in err_codes
+    assert "wb_ihsn.var.name" in err_codes
+    assert "wb_ihsn.var.labl" in err_codes
+
+    # Recommended warnings
+    assert "wb_ihsn.docdscr.present" in warn_codes
+    assert "wb_ihsn.stdydscr.abstract" in warn_codes
+    assert "wb_ihsn.stdydscr.nation" in warn_codes
+
+    # Formalized regex & enum warnings
+    assert "wb_ihsn.stdydscr.idno.no_whitespace" in warn_codes
+    assert "wb_ihsn.stdydscr.colldate.iso8601" in warn_codes
+    assert "wb_ihsn.stdydscr.colldate.event" in warn_codes
+    assert "wb_ihsn.stdydscr.datakind.vocab" in warn_codes
+    assert "wb_ihsn.stdydscr.collmode.vocab" in warn_codes
+    assert "wb_ihsn.vargrp.type.vocab" in warn_codes
+
+    # CLI smoke test
+    xml_path = data_dir() / "FSD2961_eng.xml"
+    res_val = runner.invoke(app, ["ddic-validate", str(xml_path), "--profile", "wb-ihsn", "-f", "json"])
+    assert '"profile": "wb-ihsn"' in res_val.stdout
+
+    out_md = tmp_path / "wb_ihsn.profile.md"
+    res_prof = runner.invoke(app, ["ddic-profile", str(xml_path), "--profile", "wb-ihsn", "-o", str(out_md)])
+    assert res_prof.exit_code == 0
+    assert out_md.exists()
+    assert "World Bank / IHSN DDI-Codebook Profile" in out_md.read_text(encoding="utf-8")
+
+
+def test_profile_to_markdown_and_html():
+    wb = load_profile("wb-ihsn")
+    md_wb = profile_to_markdown(wb)
+    assert md_wb == wb.to_markdown()
+    assert "# World Bank / IHSN DDI-Codebook Profile" in md_wb
+    assert "wb_ihsn.stdydscr.titl" in md_wb
+    assert "## Controlled Vocabularies" in md_wb
+    assert "<details>" in md_wb
+
+    html_wb = profile_to_html(wb)
+    assert html_wb == wb.to_html()
+    assert "<!DOCTYPE html>" in html_wb
+    assert "wb_ihsn.stdydscr.datakind.vocab" in html_wb
+    assert "badge-warning" in html_wb
+    assert "badge-error" in html_wb
+
+    lite = load_profile("ddi-lite")
+    assert "Allowed Element Subset" in lite.to_markdown()
+    assert "Allowed Element Subset" in lite.to_html()
+
+    schema = load_profile("schema")
+    assert "no additional rules" in schema.to_markdown()
+    assert "no additional rules" in schema.to_html()
+
+
+def test_generate_builtin_profile_docs(tmp_path):
+    written = generate_builtin_profile_docs(tmp_path)
+    names = {p.name for p in written}
+    assert "index.md" in names
+    for prof_id in list_builtin_profiles():
+        assert f"{prof_id}.md" in names
+        assert (tmp_path / f"{prof_id}.md").exists()
+    index_text = (tmp_path / "index.md").read_text(encoding="utf-8")
+    assert "```{toctree}" in index_text
+    assert "wb-ihsn" in index_text
+
+
+def test_cli_ddic_profile_info(tmp_path):
+    res_list = runner.invoke(app, ["ddic-profile-info", "--list"])
+    assert res_list.exit_code == 0
+    assert "wb-ihsn" in res_list.stdout
+    assert "cessda" in res_list.stdout
+
+    res_md = runner.invoke(app, ["ddic-profile-info", "wb-ihsn"])
+    assert res_md.exit_code == 0
+    assert "# World Bank / IHSN DDI-Codebook Profile" in res_md.stdout
+
+    out_html = tmp_path / "ddi-lite.html"
+    res_html = runner.invoke(app, ["ddic-profile-info", "ddi-lite", "--format", "html", "-o", str(out_html)])
+    assert res_html.exit_code == 0
+    assert out_html.exists()
+    assert "<!DOCTYPE html>" in out_html.read_text(encoding="utf-8")
+
+    res_json = runner.invoke(app, ["ddic-profile-info", "schema", "--format", "json"])
+    assert res_json.exit_code == 0
+    assert '"id": "schema"' in res_json.stdout

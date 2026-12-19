@@ -423,6 +423,71 @@ def ddic_validate(
         raise typer.Exit(code=1)
 
 
+@app.command(name="ddic-profile-info")
+def ddic_profile_info(
+    profile: Annotated[
+        str | None,
+        typer.Argument(help=f"Built-in profile name ({_BUILTIN_PROFILES_LIST}) or path to a custom YAML profile"),
+    ] = None,
+    list_profiles: Annotated[
+        bool,
+        typer.Option("--list", "-l", help="List all built-in validation profiles"),
+    ] = False,
+    format: Annotated[
+        str,
+        typer.Option("--format", "-f", help="Output format: 'md', 'html', or 'json'"),
+    ] = "md",
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write output to file path (default: stdout)"),
+    ] = None,
+) -> None:
+    """List built-in DDI-Codebook validation profiles or render a profile specification as Markdown, HTML, or JSON."""
+    from dartfx.ddi.ddicodebook.profiles import get_builtin_profile, load_profile
+
+    if list_profiles or profile is None:
+        lines = [
+            "| Profile ID | Name | Target Standard | Rules |",
+            "| --- | --- | --- | ---: |",
+        ]
+        for name in list_builtin_profiles():
+            prof = get_builtin_profile(name)
+            meta = prof.profile
+            lines.append(f"| `{meta.id}` | {meta.name} | {meta.target_standard} | {len(prof.rules)} |")
+        rendered = "\n".join(lines)
+        if output is not None and str(output) != "-":
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(rendered + "\n", encoding="utf-8")
+            typer.echo(f"Wrote profile list to {output}")
+        else:
+            typer.echo(rendered)
+        return
+
+    try:
+        prof = load_profile(profile)
+    except (ValueError, FileNotFoundError, TypeError) as exc:
+        typer.echo(f"Error loading profile '{profile}': {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    fmt = format.strip().lower()
+    if fmt in ("md", "markdown"):
+        rendered = prof.to_markdown()
+    elif fmt in ("html", "htm"):
+        rendered = prof.to_html()
+    elif fmt == "json":
+        rendered = prof.model_dump_json(indent=2)
+    else:
+        typer.echo(f"Unsupported format '{format}'. Expected one of: md, html, json.", err=True)
+        raise typer.Exit(code=1)
+
+    if output is not None and str(output) != "-":
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(rendered, encoding="utf-8")
+        typer.echo(f"Wrote profile documentation to {output}")
+    else:
+        typer.echo(rendered)
+
+
 @app.command(name="ddic-profile", no_args_is_help=True)
 def ddic_profile(
     xmlfile: Annotated[

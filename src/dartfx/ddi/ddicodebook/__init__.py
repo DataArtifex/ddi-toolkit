@@ -62,9 +62,12 @@ from .profiles import (
     ProfileRule,
     ValidationProfile,
     ValidationSeverity,
+    generate_builtin_profile_docs,
     get_builtin_profile,
     list_builtin_profiles,
     load_profile,
+    profile_to_html,
+    profile_to_markdown,
     run_profile_rules,
 )
 
@@ -124,9 +127,12 @@ __all__ = [
     "derive_strategy_path",
     "execute_merge",
     "extract_codebook_metadata",
+    "generate_builtin_profile_docs",
     "get_builtin_profile",
     "list_builtin_profiles",
     "load_profile",
+    "profile_to_html",
+    "profile_to_markdown",
     "run_profile_rules",
     "validate_language_code",
 ]

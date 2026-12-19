@@ -265,6 +265,9 @@ Built-in profiles are discovered dynamically via ``list_builtin_profiles()``:
 * **``schema``**: Pure W3C XML Schema (XSD) conformance without extra opinionated business rules.
 * **``ddi-lite``**: DDI-Codebook Lite recommended element subset with ``info`` notices for elements outside the subset.
 * **``cessda``**: CESSDA DDI-Codebook Recommendations with mandatory/recommended checks, English ``xml:lang`` checks, and ISO 3166/8601 pattern validation.
+* **``wb-ihsn``**: World Bank / IHSN DDI-Codebook 2.5 / 2.6 profile derived from the canonical WB JSON schemas and ``survey_template_ihsn_2.5_v1.json``.
+
+See :doc:`profiles/index` for the auto-generated rule-by-rule specification of each built-in profile, or inspect any profile with ``dartfx-ddi ddic-profile-info <profile> --format md|html|json``.
 
 Custom Declarative YAML Profiles
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

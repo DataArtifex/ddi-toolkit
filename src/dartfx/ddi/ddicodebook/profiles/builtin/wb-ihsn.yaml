@@ -1,0 +1,550 @@
+# SPDX-FileCopyrightText: 2026 Data Artifex
+# SPDX-License-Identifier: MIT
+
+profile:
+  id: wb-ihsn
+  name: World Bank / IHSN DDI-Codebook Profile
+  description: >
+    Validation profile derived from the canonical World Bank / IHSN JSON schemas
+    (ddi-schema.json, datafile-schema.json, variable-schema.json,
+    variable-group-schema.json) and survey_template_ihsn_2.5_v1.json in
+    worldbank/metadata-editor. Compatible with both DDI-Codebook 2.5 and 2.6.
+    Format and controlled-vocabulary rules formalized from template help_text
+    and embedded enums are emitted as warnings.
+  version: "1.0"
+  target_standard: "DDI-C 2.5 / 2.6"
+
+rules:
+  # ---------------------------------------------------------------------------
+  # 1. Mandatory Rules (JSON Schemas & IHSN Template) — severity: error
+  # ---------------------------------------------------------------------------
+  - id: wb_ihsn.stdydscr.titl
+    context: codeBook/stdyDscr/citation/titlStmt
+    target: titl
+    rule: required
+    message: "Study title (stdyDscr/citation/titlStmt/titl) is required by the World Bank / IHSN profile"
+
+  - id: wb_ihsn.stdydscr.idno
+    context: codeBook/stdyDscr/citation/titlStmt
+    target: IDNo
+    rule: required
+    message: "Study primary identifier (stdyDscr/citation/titlStmt/IDNo) is required by the World Bank / IHSN profile"
+
+  - id: wb_ihsn.filedscr.id
+    context: codeBook/fileDscr
+    target: "@ID"
+    rule: required
+    message: "Data file @ID (file_id) is required by datafile-schema.json and the IHSN template"
+
+  - id: wb_ihsn.filedscr.filename
+    context: codeBook/fileDscr
+    target: fileTxt/fileName
+    rule: required
+    message: "Data file name (fileTxt/fileName) is required by datafile-schema.json and the IHSN template"
+
+  - id: wb_ihsn.var.id
+    context: codeBook/dataDscr/var
+    target: "@ID"
+    rule: required
+    message: "Variable @ID (vid) is required by variable-schema.json and the IHSN template"
+
+  - id: wb_ihsn.var.files
+    context: codeBook/dataDscr/var
+    target: "@files"
+    rule: required
+    message: "Variable @files (file_id) is required by variable-schema.json and the IHSN template"
+
+  - id: wb_ihsn.var.name
+    context: codeBook/dataDscr/var
+    target: "@name"
+    rule: required
+    message: "Variable @name is required by variable-schema.json and the IHSN template"
+
+  - id: wb_ihsn.var.labl
+    context: codeBook/dataDscr/var
+    target: labl
+    rule: required
+    message: "Variable label (var/labl) is required by the canonical variable-schema.json"
+
+  - id: wb_ihsn.vargrp.id
+    context: codeBook/dataDscr/varGrp
+    target: "@ID"
+    rule: required
+    message: "Variable group @ID (vgid) is required by variable-group-schema.json"
+
+  # ---------------------------------------------------------------------------
+  # 2. Recommended Rules (IHSN Template & Best Practices) — severity: warning
+  # ---------------------------------------------------------------------------
+  - id: wb_ihsn.docdscr.present
+    target: codeBook/docDscr
+    rule: min_count
+    min_count: 1
+    severity: warning
+    message: "Document Description (docDscr) is recommended for metadata provenance and versioning"
+
+  - id: wb_ihsn.docdscr.producer
+    context: codeBook/docDscr
+    target: citation/prodStmt/producer
+    rule: recommended
+    message: "Metadata producer (docDscr/citation/prodStmt/producer) is recommended by the IHSN template"
+
+  - id: wb_ihsn.docdscr.proddate
+    context: codeBook/docDscr
+    target: citation/prodStmt/prodDate
+    rule: recommended
+    message: "Metadata production date (docDscr/citation/prodStmt/prodDate) is recommended by the IHSN template"
+
+  - id: wb_ihsn.stdydscr.authenty
+    context: codeBook/stdyDscr
+    target: citation/rspStmt/AuthEnty
+    rule: recommended
+    message: "Authoring entity / principal investigator (AuthEnty) is recommended"
+
+  - id: wb_ihsn.stdydscr.abstract
+    context: codeBook/stdyDscr
+    target: stdyInfo/abstract
+    rule: recommended
+    message: "Study abstract (stdyInfo/abstract) is recommended by the IHSN template"
+
+  - id: wb_ihsn.stdydscr.keywords
+    context: codeBook/stdyDscr
+    target: stdyInfo/subject/keyword
+    rule: recommended
+    message: "Study keywords (stdyInfo/subject/keyword) are recommended by the IHSN template"
+
+  - id: wb_ihsn.stdydscr.nation
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/nation
+    rule: recommended
+    message: "Country / nation (stdyInfo/sumDscr/nation) is recommended by the IHSN template"
+
+  - id: wb_ihsn.stdydscr.colldate
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/collDate
+    rule: recommended
+    message: "Data collection dates (stdyInfo/sumDscr/collDate) are recommended by the IHSN template"
+
+  - id: wb_ihsn.stdydscr.geogcover
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/geogCover
+    rule: recommended
+    message: "Geographic coverage description (stdyInfo/sumDscr/geogCover) is recommended"
+
+  - id: wb_ihsn.stdydscr.universe
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/universe
+    rule: recommended
+    message: "Study universe (stdyInfo/sumDscr/universe) is recommended"
+
+  - id: wb_ihsn.stdydscr.datakind
+    context: codeBook/stdyDscr
+    target: stdyInfo/sumDscr/dataKind
+    rule: recommended
+    message: "Kind of data (stdyInfo/sumDscr/dataKind) is recommended"
+
+  - id: wb_ihsn.stdydscr.sampproc
+    context: codeBook/stdyDscr
+    target: method/dataColl/sampProc
+    rule: recommended
+    message: "Sampling procedure (method/dataColl/sampProc) is recommended"
+
+  - id: wb_ihsn.stdydscr.collmode
+    context: codeBook/stdyDscr
+    target: method/dataColl/collMode
+    rule: recommended
+    message: "Mode of data collection (method/dataColl/collMode) is recommended"
+
+  # ---------------------------------------------------------------------------
+  # 3. Formalized Format Rules (Prose Conventions) — severity: warning
+  # ---------------------------------------------------------------------------
+  - id: wb_ihsn.docdscr.idno.no_whitespace
+    context: codeBook/docDscr/citation/titlStmt/IDNo
+    target: "."
+    rule: pattern
+    pattern: "^\\S+$"
+    severity: warning
+    message: "Document IDNo should not contain whitespace (IHSN convention)"
+
+  - id: wb_ihsn.stdydscr.idno.no_whitespace
+    context: codeBook/stdyDscr/citation/titlStmt/IDNo
+    target: "."
+    rule: pattern
+    pattern: "^\\S+$"
+    severity: warning
+    message: "Study Primary IDNo should not contain whitespace (IHSN convention)"
+
+  - id: wb_ihsn.docdscr.proddate.iso8601
+    context: codeBook/docDscr/citation/prodStmt/prodDate
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "Document prodDate/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.docdscr.version.iso8601
+    context: codeBook/docDscr/citation/verStmt/version
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "Document version/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.stdydscr.version.iso8601
+    context: codeBook/stdyDscr/citation/verStmt/version
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "Study version/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.stdydscr.depdate.iso8601
+    context: codeBook/stdyDscr/citation/distStmt/depDate
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "Deposit date depDate/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.stdydscr.distdate.iso8601
+    context: codeBook/stdyDscr/citation/distStmt/distDate
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "Distribution date distDate/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.stdydscr.timeprd.iso8601
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/timePrd
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "timePrd/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.stdydscr.colldate.iso8601
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/collDate
+    target: "@date"
+    rule: pattern
+    pattern: "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    severity: warning
+    message: "collDate/@date should follow ISO 8601 format (YYYY, YYYY-MM, or YYYY-MM-DD)"
+
+  - id: wb_ihsn.stdydscr.timeprd.event
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/timePrd
+    target: "@event"
+    rule: enum
+    values:
+      - start
+      - end
+      - single
+    severity: warning
+    message: "timePrd/@event should be one of: start, end, single"
+
+  - id: wb_ihsn.stdydscr.colldate.event
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/collDate
+    target: "@event"
+    rule: enum
+    values:
+      - start
+      - end
+      - single
+    severity: warning
+    message: "collDate/@event should be one of: start, end, single"
+
+  - id: wb_ihsn.stdydscr.nation.iso3166
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/nation
+    target: "@abbr"
+    rule: pattern
+    pattern: "^[A-Z]{2,3}$"
+    severity: warning
+    message: "nation/@abbr should be an uppercase ISO 3166 2- or 3-letter country code (e.g. 'KEN', 'KE')"
+
+  - id: wb_ihsn.stdydscr.accsplac.uri
+    context: codeBook/stdyDscr/dataAccs/setAvail/accsPlac
+    target: "@URI"
+    rule: pattern
+    pattern: "^https?://\\S+$"
+    severity: warning
+    message: "accsPlac/@URI should be a valid HTTP(S) URL"
+
+  - id: wb_ihsn.stdydscr.contact.uri
+    context: codeBook/stdyDscr/citation/distStmt/contact
+    target: "@URI"
+    rule: pattern
+    pattern: "^https?://\\S+$"
+    severity: warning
+    message: "contact/@URI should be a valid HTTP(S) URL"
+
+  - id: wb_ihsn.stdydscr.distrbtr.uri
+    context: codeBook/stdyDscr/citation/distStmt/distrbtr
+    target: "@URI"
+    rule: pattern
+    pattern: "^https?://\\S+$"
+    severity: warning
+    message: "distrbtr/@URI should be a valid HTTP(S) URL"
+
+  - id: wb_ihsn.filedscr.caseqnty.numeric
+    context: codeBook/fileDscr/fileTxt/dimensns/caseQnty
+    target: "."
+    rule: pattern
+    pattern: "^\\d+$"
+    severity: warning
+    message: "fileTxt/dimensns/caseQnty should be a non-negative integer"
+
+  - id: wb_ihsn.filedscr.varqnty.numeric
+    context: codeBook/fileDscr/fileTxt/dimensns/varQnty
+    target: "."
+    rule: pattern
+    pattern: "^\\d+$"
+    severity: warning
+    message: "fileTxt/dimensns/varQnty should be a non-negative integer"
+
+  - id: wb_ihsn.var.location.startpos.numeric
+    context: codeBook/dataDscr/var/location
+    target: "@StartPos"
+    rule: pattern
+    pattern: "^\\d+$"
+    severity: warning
+    message: "var/location/@StartPos should be a non-negative integer"
+
+  - id: wb_ihsn.var.location.endpos.numeric
+    context: codeBook/dataDscr/var/location
+    target: "@EndPos"
+    rule: pattern
+    pattern: "^\\d+$"
+    severity: warning
+    message: "var/location/@EndPos should be a non-negative integer"
+
+  - id: wb_ihsn.var.location.width.numeric
+    context: codeBook/dataDscr/var/location
+    target: "@width"
+    rule: pattern
+    pattern: "^\\d+$"
+    severity: warning
+    message: "var/location/@width should be a non-negative integer"
+
+  - id: wb_ihsn.var.location.recsegno.numeric
+    context: codeBook/dataDscr/var/location
+    target: "@RecSegNo"
+    rule: pattern
+    pattern: "^\\d+$"
+    severity: warning
+    message: "var/location/@RecSegNo should be a non-negative integer"
+
+  # ---------------------------------------------------------------------------
+  # 4. Controlled Vocabularies (survey_template_ihsn_2.5_v1.json) — warning
+  #    Accepts both IHSN template codes and human-readable labels.
+  # ---------------------------------------------------------------------------
+  - id: wb_ihsn.stdydscr.sername.vocab
+    context: codeBook/stdyDscr/citation/serStmt/serName
+    target: "."
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "hh/123-1"
+      - "1-2-3 Survey, phase 1"
+      - "hh/123-2"
+      - "1-2-3 Survey, phase 2"
+      - "hh/123-3"
+      - "1-2-3 Survey, phase 3"
+      - "ad/hea"
+      - "Administrative Records, Health"
+      - "ad/edu"
+      - "Administrative Records, Education"
+      - "ad/oth"
+      - "Administrative Records, Other"
+      - "ag/census"
+      - "Agricultural Census"
+      - "ag/oth"
+      - "Agricultural Survey"
+      - "hh/cls"
+      - "Child Labor Survey"
+      - "hh/cwiq"
+      - "Core Welfare Indicators Questionnaire"
+      - "hh/dhs"
+      - "Demographic and Health Survey"
+      - "hh/dhs-1"
+      - "Demographic and Health Survey, Round 1"
+      - "hh/dhs-2"
+      - "Demographic and Health Survey, Round 2"
+      - "hh/dhs-3"
+      - "Demographic and Health Survey, Round 3"
+      - "hh/dhs-4"
+      - "Demographic and Health Survey, Round 4"
+      - "hh/dhs-5"
+      - "Demographic and Health Survey, Round 5"
+      - "hh/dhs-6"
+      - "Demographic and Health Survey, Round 6"
+      - "hh/dhs-7"
+      - "Demographic and Health Survey, Round 7"
+      - "en/oth"
+      - "Enterprise Survey"
+      - "en/census"
+      - "Enterprise Census"
+      - "hh/ies"
+      - "Income/Expenditure/Household Survey"
+      - "hh/iss"
+      - "Informal Sector Survey"
+      - "hh/is"
+      - "Integrated Survey (non-LSMS)"
+      - "hh/mics-1"
+      - "Multiple Indicator Cluster Survey, Round 1"
+      - "hh/mics-2"
+      - "Multiple Indicator Cluster Survey, Round 2"
+      - "hh/mics-3"
+      - "Multiple Indicator Cluster Survey, Round 3"
+      - "hh/mics-4"
+      - "Multiple Indicator Cluster Survey, Round 4"
+      - "hh/mics5"
+      - "Multiple Indicator Cluster Survey, Round 5"
+      - "hh/mics6"
+      - "Multiple Indicator Cluster Survey, Round 6"
+      - "hh/mics7"
+      - "Multiple Indicator Cluster Survey, Round 7"
+      - "hh/lfs"
+      - "Labor Force Survey"
+      - "hh/lsms"
+      - "Living Standards Measurement Study"
+      - "hh/hea"
+      - "Other Household Health Survey"
+      - "hh/oth"
+      - "Other Household Survey"
+      - "hh/prc"
+      - "Price Survey"
+      - "hh/ps"
+      - "Priority Survey"
+      - "hh/popcen"
+      - "Population and Housing Census"
+      - "sf/hh"
+      - "Sample Frame, Households"
+      - "sf/en"
+      - "Sample Frame, Enterprises"
+      - "hh/spa"
+      - "Service Provision Assessments"
+      - "hh/sems"
+      - "Socio-Economic/Monitoring Survey"
+      - "hh/simpoc"
+      - "Statistical Info. & Monitoring Prog."
+      - "hh/wfs"
+      - "World Fertility Survey"
+    message: "serStmt/serName should use a value from the IHSN Study Type vocabulary (code or label)"
+
+  - id: wb_ihsn.stdydscr.datakind.vocab
+    context: codeBook/stdyDscr/stdyInfo/sumDscr/dataKind
+    target: "."
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "ssd"
+      - "Sample survey data"
+      - "cen"
+      - "Census/enumeration data"
+      - "adm"
+      - "Administrative records data"
+      - "agg"
+      - "Aggregate data"
+      - "cli"
+      - "Clinical data"
+      - "evn"
+      - "Event/transaction data"
+      - "obs"
+      - "Observation data/ratings"
+      - "pro"
+      - "Process-produced data"
+      - "tbd"
+      - "Time budget diaries"
+    message: "sumDscr/dataKind should use a value from the IHSN Kind of Data vocabulary (code or label)"
+
+  - id: wb_ihsn.stdydscr.timemeth.vocab
+    context: codeBook/stdyDscr/method/dataColl/timeMeth
+    target: "."
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "pan_svy"
+      - "Panel survey"
+      - "crs_svy"
+      - "Cross-section"
+      - "trd_svy"
+      - "Trend study"
+      - "tim_ser"
+      - "Time-series"
+    message: "method/dataColl/timeMeth should use a value from the IHSN Time Method vocabulary (code or label)"
+
+  - id: wb_ihsn.stdydscr.collmode.vocab
+    context: codeBook/stdyDscr/method/dataColl/collMode
+    target: "."
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "cati"
+      - "Computer-aided telephone interviews"
+      - "capi"
+      - "Face-to-face computer-assisted interviews"
+      - "papi"
+      - "Face-to-face paper and pen interview"
+      - "mail"
+      - "Mail questionnaire"
+      - "sensor"
+      - "Measurement by sensor"
+      - "web"
+      - "Self-administered web forms"
+      - "tel"
+      - "Telephone interview"
+      - "other"
+      - "Other"
+    message: "method/dataColl/collMode should use a value from the IHSN Mode of Data Collection vocabulary (code or label)"
+
+  - id: wb_ihsn.var.intrvl.vocab
+    context: codeBook/dataDscr/var
+    target: "@intrvl"
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "discrete"
+      - "contin"
+      - "disc"
+      - "cont"
+    message: "var/@intrvl should be 'discrete'/'contin' (DDI-C XSD) or 'disc'/'cont' (IHSN template)"
+
+  - id: wb_ihsn.var.wgt.vocab
+    context: codeBook/dataDscr/var
+    target: "@wgt"
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "wgt"
+      - "not-wgt"
+      - "0"
+      - "1"
+    message: "var/@wgt should be 'wgt'/'not-wgt' (DDI-C XSD) or '1'/'0' (IHSN template)"
+
+  - id: wb_ihsn.vargrp.type.vocab
+    context: codeBook/dataDscr/varGrp
+    target: "@type"
+    rule: enum
+    case_sensitive: false
+    severity: warning
+    values:
+      - "subject"
+      - "section"
+      - "multipleResp"
+      - "multiResp"
+      - "grid"
+      - "display"
+      - "repetition"
+      - "version"
+      - "iteration"
+      - "analysis"
+      - "pragmatic"
+      - "record"
+      - "file"
+      - "randomized"
+      - "other"
+    message: "varGrp/@type should use a DDI-C / IHSN variable group type (prefer 'multipleResp' over 'multiResp')"

@@ -152,7 +152,7 @@ latex_elements = {
 
 def setup(app: Any) -> None:
     """
-    Custom Sphinx setup to handle Pydantic internal attributes and other issues.
+    Custom Sphinx setup to handle Pydantic internal attributes and generate profile docs.
     """
 
     def skip_pydantic_members(
@@ -169,5 +169,13 @@ def setup(app: Any) -> None:
             return True
         return skip
 
+    def build_profile_docs(_app: Any) -> None:
+        from pathlib import Path
+
+        from dartfx.ddi.ddicodebook.profiles import generate_builtin_profile_docs
+
+        generate_builtin_profile_docs(Path(__file__).parent / "profiles")
+
     # Connect with high priority (lower number) to run before other handlers
     app.connect("autodoc-skip-member", skip_pydantic_members, priority=100)
+    app.connect("builder-inited", build_profile_docs)

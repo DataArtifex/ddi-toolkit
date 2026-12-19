@@ -26,6 +26,7 @@ class ValidationProfile(StrEnum):
     SCHEMA = "schema"
     DDI_LITE = "ddi-lite"
     CESSDA = "cessda"
+    WB_IHSN = "wb-ihsn"
 
 
 class ProfileMetadata(BaseModel):
@@ -51,7 +52,7 @@ class ProfileRule(BaseModel):
         default="required",
         description=(
             "Rule check type: 'required' (mandatory), 'recommended', 'optional', "
-            "'min_count', 'min_coverage', 'ncname', 'pattern', or 'prohibited'"
+            "'min_count', 'min_coverage', 'ncname', 'pattern', 'enum', or 'prohibited'"
         ),
     )
     min_count: int | None = Field(default=None, description="Minimum count for 'min_count' rules")
@@ -59,6 +60,8 @@ class ProfileRule(BaseModel):
         default=None, description="Minimum coverage percentage (0.0 to 100.0) across context items"
     )
     pattern: str | None = Field(default=None, description="Regex pattern for 'pattern' rules")
+    values: list[str] | None = Field(default=None, description="Allowed values for 'enum' rules")
+    case_sensitive: bool = Field(default=True, description="Whether 'enum' value matching is case-sensitive")
     when: str | None = Field(
         default=None,
         description="Optional guard condition on context item; rule is only checked if this target is truthy",
@@ -102,3 +105,15 @@ class ProfileDefinition(BaseModel):
         default=ValidationSeverity.INFO,
         description="Severity for elements outside allowed_elements (default: 'info').",
     )
+
+    def to_markdown(self) -> str:
+        """Render this profile as human-friendly Markdown."""
+        from .docs import profile_to_markdown
+
+        return profile_to_markdown(self)
+
+    def to_html(self) -> str:
+        """Render this profile as a standalone HTML5 document."""
+        from .docs import profile_to_html
+
+        return profile_to_html(self)

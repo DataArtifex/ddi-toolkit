@@ -147,6 +147,9 @@ Built-in profiles are discovered dynamically from the package ``profiles/builtin
 * **``schema``**: Pure W3C XML Schema (XSD) conformance. Validates XML well-formedness, tag hierarchy, and data types without extra profile rules.
 * **``ddi-lite``**: Lightweight DDI-Codebook Lite profile covering core recommended elements across ``docDscr``, ``stdyDscr``, ``fileDscr``, and ``dataDscr``, plus ``allowed_elements`` subset checks emitting ``info`` notices for elements outside DDI Lite.
 * **``cessda``**: CESSDA DDI-Codebook Recommendations profile enforcing mandatory and recommended discovery elements, English ``xml:lang`` checks on study titles/abstracts, ISO 3166 ``nation/@abbr`` codes, and ISO 8601 ``@date`` / ``@event`` attributes.
+* **``wb-ihsn``**: World Bank / IHSN DDI-Codebook 2.5 / 2.6 profile derived from the canonical WB JSON schemas and ``survey_template_ihsn_2.5_v1.json``, with formalized format and controlled-vocabulary warnings.
+
+See :doc:`profiles/index` for the auto-generated, rule-by-rule reference pages for every built-in profile, or run ``dartfx-ddi ddic-profile-info --list`` / ``dartfx-ddi ddic-profile-info <profile>`` from the CLI.
 
 Python API Usage::
 
