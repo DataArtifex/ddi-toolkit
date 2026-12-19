@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import xml.etree.ElementTree as ET
 from dataclasses import asdict
 from decimal import Decimal
 from typing import Any, Literal
@@ -91,6 +92,8 @@ class Ddi4ModelAssembler:
         return result
 
     def assemble(self) -> m4.StudyUnit:
+        ET.register_namespace("", m4.TARGET_NAMESPACE)
+        ET.register_namespace(m4.XSI_PREFIX, m4.XSI_NAMESPACE)
         # 1. Categories
         m4_categories: dict[str, m4.Category] = {}
         for cat in self.doc.categories:
@@ -980,6 +983,8 @@ class Ddi4ModelAssembler:
 
     def to_xml(self, xml_declaration: bool = True) -> str:
         """Serialize converted lifecycle model to canonical DDI 4.0 ItemContainer XML."""
+        ET.register_namespace("", m4.TARGET_NAMESPACE)
+        ET.register_namespace(m4.XSI_PREFIX, m4.XSI_NAMESPACE)
         container = self.assemble_container()
         return container.to_xml(xml_declaration=xml_declaration)
 

@@ -33,3 +33,20 @@ def test_codebook_26_and_default_emit_26_namespace_and_schema_location() -> None
     out_26 = cb_26.to_xml_string(pretty=True)
     assert 'xmlns="ddi:codebook:2_6"' in out_26
     assert 'version="2.6"' in out_26
+
+
+def test_codebook_to_xml_does_not_clobber_ddi4_default_namespace() -> None:
+    from dartfx.ddi.ddicodebook.utils import codebook_to_lifecycle
+
+    cb = codeBookType(version="2.6")
+    cb_xml = cb.to_xml_string(pretty=True)
+    assert 'xmlns="ddi:codebook:2_6"' in cb_xml
+
+    converter = codebook_to_lifecycle(cb)
+    study_unit_xml = converter.to_ddi4().to_xml(xml_declaration=True)
+    assert "<StudyUnit" in study_unit_xml
+    assert "<ns0:" not in study_unit_xml
+
+    container_xml = converter.to_ddi4_xml()
+    assert "<ItemContainer" in container_xml
+    assert "<ns0:" not in container_xml

@@ -1,4 +1,5 @@
 import logging
+import xml.etree.ElementTree as ET
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -235,6 +236,10 @@ def ddic2l(
     elif format == LifecycleOutputFormat.ddi4_jsonl:
         serialized = converter.to_ddi4_jsonl()
     elif format == LifecycleOutputFormat.ddi4_xml:
+        from dartfx.ddi.ddilifecycle import model_4_0_rc1 as m4
+
+        ET.register_namespace("", m4.TARGET_NAMESPACE)
+        ET.register_namespace(m4.XSI_PREFIX, m4.XSI_NAMESPACE)
         study_unit = converter.to_ddi4()
         serialized = study_unit.to_xml(xml_declaration=True)
     elif format == LifecycleOutputFormat.ddi33_xml:
