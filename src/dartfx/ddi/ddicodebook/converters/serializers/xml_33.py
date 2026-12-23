@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import xml.dom.minidom
-import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING, Literal
+
+from dartfx.utils import xml as ET
 
 if TYPE_CHECKING:
     from ..models import ConvertedLifecycleDocument
@@ -521,11 +521,9 @@ class Ddi33XmlBuilder:
         )
         root.append(body_el)
 
-        raw_xml = ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8")
         if pretty:
-            dom = xml.dom.minidom.parseString(raw_xml)
-            return dom.toprettyxml(indent="  ", encoding="utf-8").decode("utf-8")
-        return raw_xml
+            return ET.pretty_xml(root, indent_str="  ")
+        return ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8")
 
     def to_fragment_stream(self, pretty: bool = True) -> list[str]:
         """Generate individual DDI 3.3 XML fragments wrapped in FragmentInstance."""
@@ -536,11 +534,9 @@ class Ddi33XmlBuilder:
         frag_root = ET.Element(f"{{{NS_INSTANCE}}}FragmentInstance")
         frag_el = ET.SubElement(frag_root, f"{{{NS_INSTANCE}}}Fragment")
         frag_el.append(su_el)
-        raw_xml = ET.tostring(frag_root, encoding="utf-8", xml_declaration=True).decode("utf-8")
         if pretty:
-            dom = xml.dom.minidom.parseString(raw_xml)
-            fragments.append(dom.toprettyxml(indent="  ", encoding="utf-8").decode("utf-8"))
+            fragments.append(ET.pretty_xml(frag_root, indent_str="  "))
         else:
-            fragments.append(raw_xml)
+            fragments.append(ET.tostring(frag_root, encoding="utf-8", xml_declaration=True).decode("utf-8"))
 
         return fragments

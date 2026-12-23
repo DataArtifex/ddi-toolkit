@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -17,6 +16,7 @@ from dartfx.ddi.ddilifecycle import (
     to_ddi33_xml,
     validate_ddi33_compatibility,
 )
+from dartfx.utils import xml as ET
 
 
 def _cso_ddi33_path() -> str:

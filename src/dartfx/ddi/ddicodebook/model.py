@@ -49,11 +49,12 @@ import inspect
 import logging
 import os
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from dartfx.utils import xml as ET
 
 
 def get_xml_base_name(tag):
@@ -69,6 +70,8 @@ def loadxml(file) -> codeBookType:
     """Loads a DDI codebook from an XML file."""
     tree = ET.parse(file)
     root = tree.getroot()
+    if root is None:
+        raise ValueError(f"XML file has no root element: {file}")
     ddicodebook = codeBookType()  # type: ignore
     ddicodebook.from_xml_element(root)
     return ddicodebook

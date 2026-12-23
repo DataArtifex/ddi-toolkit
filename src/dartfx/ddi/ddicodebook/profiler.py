@@ -13,13 +13,14 @@ from __future__ import annotations
 import html
 import json
 import os
-import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
+
+from dartfx.utils import xml as ET
 
 from .model import codeBookType, loadxml
 from .profiles import ProfileDefinition, load_profile, run_profile_rules
@@ -2350,6 +2351,8 @@ def analyze_ddic_profile(
         source_file_name = source_file_name or src_path.name
         tree = ET.parse(src_path)
         root = tree.getroot()
+        if root is None:
+            raise ValueError(f"XML file has no root element: {src_path}")
         xml_root = root
         codebook = loadxml(src_path)
         total_xml_elements = sum(1 for _ in root.iter())

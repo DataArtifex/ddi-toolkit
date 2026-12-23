@@ -1,5 +1,4 @@
 import logging
-import xml.etree.ElementTree as ET
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -21,6 +20,7 @@ from rich.progress import (
 from dartfx.ddi.basex.cli import basex_cli
 from dartfx.ddi.ddicodebook.profiles import list_builtin_profiles
 from dartfx.ddi.harmonizer.cli import harmonizer_cli
+from dartfx.utils import xml as ET
 
 _BUILTIN_PROFILES_LIST = ", ".join(f"'{p}'" for p in list_builtin_profiles())
 
@@ -640,12 +640,12 @@ def ddic_profile(
         # Backfill xml_structure if cache was created before it was supported
         if full_profile.xml_structure is None and xmlfile.exists():
             try:
-                import xml.etree.ElementTree as ET
-
                 tree = ET.parse(xmlfile)
-                full_profile.xml_structure = cb_utils.build_xml_structure_tree(tree.getroot(), doc_count=1)
-                cache_path.write_text(full_profile.to_json(indent=2), encoding="utf-8")
-                logging.info(f"[JSON] Backfilled xml_structure into cache {cache_path}")
+                xml_root = tree.getroot()
+                if xml_root is not None:
+                    full_profile.xml_structure = cb_utils.build_xml_structure_tree(xml_root, doc_count=1)
+                    cache_path.write_text(full_profile.to_json(indent=2), encoding="utf-8")
+                    logging.info(f"[JSON] Backfilled xml_structure into cache {cache_path}")
             except Exception as err:
                 logging.debug(f"Could not backfill xml_structure into cache: {err}")
         if cache_path != existing_cache and not cache_path.exists():
@@ -1441,8 +1441,6 @@ def ddil_profile(
 
 def _detect_ddi_xml_standard(xmlfile: Path) -> str:
     """Detects whether an XML file is DDI-Codebook or DDI-Lifecycle."""
-    import xml.etree.ElementTree as ET
-
     try:
         for _, elem in ET.iterparse(str(xmlfile), events=("start",)):
             tag = elem.tag

@@ -35,7 +35,6 @@ import math
 import os
 import re
 import time
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from collections.abc import Callable, Generator, Iterable
 from datetime import UTC, datetime
@@ -44,6 +43,8 @@ from pathlib import Path
 from typing import IO, Any
 
 from pydantic import BaseModel, Field, model_validator
+
+from dartfx.utils import xml as ET
 
 from . import model_4_0_rc1
 from .model_4_0_rc1 import (
@@ -1383,7 +1384,7 @@ def stream_ddil(
                     elif elem is not root:
                         elem.clear()
 
-    except ET.ParseError as pe:
+    except (ET.ParseError, ET.XMLSecurityError) as pe:
         logger.error("XML parse error in %s: %s", source, pe)
         if on_error:
             on_error("XML_Syntax_Error", pe)

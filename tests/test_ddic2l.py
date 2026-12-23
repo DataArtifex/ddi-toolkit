@@ -1,6 +1,5 @@
 import json
 import os
-import xml.etree.ElementTree as ET
 
 import pytest
 from typer.testing import CliRunner
@@ -9,6 +8,7 @@ from dartfx.ddi import ddicodebook
 from dartfx.ddi.cli import app
 from dartfx.ddi.ddicodebook import utils as cb_utils
 from dartfx.ddi.ddilifecycle import model as m4
+from dartfx.utils import xml as ET
 
 
 def data_dir():

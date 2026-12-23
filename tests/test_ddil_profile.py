@@ -1,6 +1,5 @@
 import json
 import os
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -19,6 +18,7 @@ from dartfx.ddi.ddilifecycle import (
     UserAttributeProfile,
     analyze_ddil_profile,
 )
+from dartfx.utils import xml as ET
 
 runner = CliRunner()
 

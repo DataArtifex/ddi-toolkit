@@ -11,13 +11,14 @@ from __future__ import annotations
 import copy
 import json
 import os
-import xml.etree.ElementTree as ET
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel
+
+from dartfx.utils import xml as ET
 
 from . import model_3_3, model_4_0_rc1
 from .model_4_0_rc1 import (
@@ -720,6 +721,9 @@ def from_ddi33_xml(
             root = ET.parse(source).getroot()
     else:
         raise TypeError(f"Unsupported XML source type: {type(source).__name__}")
+
+    if root is None:
+        raise ValueError(f"XML source has no root element: {source}")
 
     return from_ddi33_element(root, cls=cls, target_model=target_model)
 

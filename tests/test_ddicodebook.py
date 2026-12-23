@@ -376,3 +376,23 @@ def test_usage_type_selector_roundtrip():
 
     xml_out = cb.to_xml_string()
     assert "<selector>/codeBook/stdyDscr/method/dataColl/timeMeth</selector>" in xml_out
+
+
+def test_validation_rejects_entity_expansion_cleanly() -> None:
+    from dartfx.ddi.ddicodebook.utils import validate_codebook
+    from dartfx.ddi.ddilifecycle.validator import validate_lifecycle
+
+    payload = """<?xml version="1.0"?>
+<!DOCTYPE lolz [
+  <!ENTITY lol "lol">
+  <!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">
+]>
+<codeBook>&lol2;</codeBook>"""
+
+    cb_report = validate_codebook(payload)
+    assert not cb_report.summary.valid
+    assert any(issue.code == "xml.parse_error" for issue in cb_report.issues)
+
+    lc_report = validate_lifecycle(payload)
+    assert not lc_report.summary.valid
+    assert any(issue.code == "ddil.xml_parse_error" for issue in lc_report.issues)

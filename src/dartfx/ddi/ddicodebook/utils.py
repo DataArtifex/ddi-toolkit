@@ -4,10 +4,11 @@ import logging
 import re
 import urllib.parse
 import uuid
-import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
+
+from dartfx.utils import xml as ET
 
 from .extract import (
     CategorySummary,
@@ -268,7 +269,7 @@ def validate_codebook_xml(
     try:
         codebook, parsed_meta, errors = _parse_codebook_input(data)
         metadata.update(parsed_meta)
-    except ET.ParseError as exc:
+    except (ET.ParseError, ET.XMLSecurityError) as exc:
         errors.append(_build_issue("xml.parse_error", str(exc), "xml"))
     except Exception as exc:  # pragma: no cover - defensive fallback
         errors.append(_build_issue("validation.exception", str(exc), "runtime"))
@@ -367,7 +368,7 @@ def validate_codebook(
                     engine="pydantic",
                 )
             )
-    except ET.ParseError as exc:
+    except (ET.ParseError, ET.XMLSecurityError) as exc:
         issues.append(
             ValidationIssue(
                 code="xml.parse_error",

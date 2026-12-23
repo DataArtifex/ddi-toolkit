@@ -22,7 +22,6 @@ import hashlib
 import json
 import re
 import unicodedata
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -31,6 +30,8 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from dartfx.utils import xml as ET
 
 from .models import MatchType
 from .normalizer import TextNormalizer

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import json
-import xml.etree.ElementTree as ET
 from dataclasses import asdict
 from decimal import Decimal
 from typing import Any, Literal
 
 from dartfx.ddi.ddilifecycle import model_4_0_rc1 as m4
+from dartfx.utils import xml as ET
 
 from ..models import ConvertedLifecycleDocument
 

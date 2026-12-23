@@ -1,10 +1,10 @@
 import json
 import os
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from dartfx.ddi import ddilifecycle
 from dartfx.ddi.ddilifecycle import model
+from dartfx.utils import xml as ET
 
 
 def data_dir():

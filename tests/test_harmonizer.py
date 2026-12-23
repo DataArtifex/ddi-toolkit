@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-
 from dartfx.ddi.harmonizer import (
     AgentDecision,
     BatchIngestionReport,
@@ -57,6 +55,7 @@ from dartfx.ddi.harmonizer import (
     generate_tiered_matching_cte_query,
     parse_identifier,
 )
+from dartfx.utils import xml as ET
 
 # =============================================================================
 # 1. Text Sanitizer Tests

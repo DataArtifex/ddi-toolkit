@@ -39,13 +39,14 @@ SPDX-Identifier: MIT
 """
 
 import os
-import xml.etree.ElementTree as ET
 from typing import Any
 
 from pydantic import BaseModel, computed_field
 from rdflib import Graph, Namespace
 from rdflib.query import ResultRow
 from rdflib.term import Node
+
+from dartfx.utils import xml as ET
 
 NAMESPACES = {
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
@@ -176,7 +177,10 @@ class DdiCdiModel(BaseModel):
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"XML file not found: {file_path}")
         tree = ET.parse(file_path)
-        return tree.getroot()
+        root = tree.getroot()
+        if root is None:
+            raise ValueError(f"XML file has no root element: {file_path}")
+        return root
 
     @staticmethod
     def _row_value(row: tuple[Node, Node, Node] | bool | ResultRow, index: int) -> str | None:

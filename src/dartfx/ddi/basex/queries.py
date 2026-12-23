@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING, Any
+
+from dartfx.utils import xml as ET
 
 if TYPE_CHECKING:
     from dartfx.ddi.basex.client import BaseXClient

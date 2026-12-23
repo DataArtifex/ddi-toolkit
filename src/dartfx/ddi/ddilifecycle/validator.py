@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from dartfx.utils import xml as ET
 from dartfx.utils.validation import (
     DimensionScore,
     ValidationIssue,
@@ -223,7 +223,7 @@ def validate_lifecycle(
                 )
         else:
             raise ValueError(f"Unsupported DDI-Lifecycle payload type: {type(data).__name__}")
-    except ET.ParseError as exc:
+    except (ET.ParseError, ET.XMLSecurityError) as exc:
         issues.append(
             ValidationIssue(
                 code="ddil.xml_parse_error",

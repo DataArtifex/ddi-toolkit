@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import os
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from dartfx.utils import xml as ET
 
 try:
     import httpx
