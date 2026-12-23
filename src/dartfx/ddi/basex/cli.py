@@ -241,7 +241,7 @@ def report_cmd(
         ReportType,
         typer.Option("--type", "-t", help="Type of report to generate"),
     ] = ReportType.ddic_summary,
-    format: Annotated[
+    output_format: Annotated[
         ReportFormat,
         typer.Option("--format", "-f", help="Output format (md, html, json, csv)"),
     ] = ReportFormat.MARKDOWN,
@@ -283,33 +283,33 @@ def report_cmd(
         if report_type == ReportType.ddic_summary:
             qm = DdiCodebookQueryManager(client)
             data = qm.get_study_summary(db, doc_path=doc)
-            rendered = BaseXReporter.render_ddic_study_report(data, format=format)
+            rendered = BaseXReporter.render_ddic_study_report(data, report_format=output_format)
         elif report_type == ReportType.ddic_dictionary:
             qm = DdiCodebookQueryManager(client)
             vars_data = qm.get_data_dictionary(db, doc_path=doc)
-            rendered = BaseXReporter.render_ddic_dictionary_report(vars_data, format=format)
+            rendered = BaseXReporter.render_ddic_dictionary_report(vars_data, format=output_format)
         elif report_type in (ReportType.ddil_inventory, ReportType.ddil3_inventory, ReportType.ddil4_inventory):
             if is_v4:
                 l4_qm = DdiLifecycle4QueryManager(client)
                 inv = l4_qm.get_item_inventory(db, doc_path=doc)
                 study = l4_qm.get_study_overview(db, doc_path=doc)
-                rendered = BaseXReporter.render_ddil4_inventory_report(inv, study_info=study, format=format)
+                rendered = BaseXReporter.render_ddil4_inventory_report(inv, study_info=study, format=output_format)
             else:
                 l3_qm = DdiLifecycle3QueryManager(client)
                 inv = l3_qm.get_fragment_inventory(db, doc_path=doc)
                 study = l3_qm.get_study_overview(db, doc_path=doc)
-                rendered = BaseXReporter.render_ddil3_inventory_report(inv, study_info=study, format=format)
+                rendered = BaseXReporter.render_ddil3_inventory_report(inv, study_info=study, format=output_format)
         elif report_type in (ReportType.ddil_study, ReportType.ddil3_study, ReportType.ddil4_study):
             if is_v4:
                 l4_qm = DdiLifecycle4QueryManager(client)
                 study = l4_qm.get_study_overview(db, doc_path=doc)
                 inv = l4_qm.get_item_inventory(db, doc_path=doc)
-                rendered = BaseXReporter.render_ddil4_inventory_report(inv, study_info=study, format=format)
+                rendered = BaseXReporter.render_ddil4_inventory_report(inv, study_info=study, format=output_format)
             else:
                 l3_qm = DdiLifecycle3QueryManager(client)
                 study = l3_qm.get_study_overview(db, doc_path=doc)
                 inv = l3_qm.get_fragment_inventory(db, doc_path=doc)
-                rendered = BaseXReporter.render_ddil3_inventory_report(inv, study_info=study, format=format)
+                rendered = BaseXReporter.render_ddil3_inventory_report(inv, study_info=study, format=output_format)
         elif report_type in (ReportType.ddil_resources, ReportType.ddil3_resources, ReportType.ddil4_resources):
             if is_v4:
                 l4_qm = DdiLifecycle4QueryManager(client)
@@ -322,7 +322,7 @@ def report_cmd(
                     name_regex=name,
                     text_regex=text,
                 )
-                rendered = BaseXReporter.render_ddil4_resources_report(search_result, format=format)
+                rendered = BaseXReporter.render_ddil4_resources_report(search_result, format=output_format)
             else:
                 l3_qm = DdiLifecycle3QueryManager(client)
                 search_result = l3_qm.get_resources_by_type(
@@ -334,7 +334,7 @@ def report_cmd(
                     name_regex=name,
                     text_regex=text,
                 )
-                rendered = BaseXReporter.render_ddil3_resources_report(search_result, format=format)
+                rendered = BaseXReporter.render_ddil3_resources_report(search_result, format=output_format)
         else:
             raise typer.BadParameter(f"Unknown report type: {report_type}")
 

@@ -1423,3 +1423,14 @@ def test_multi_categorization_methods() -> None:
     assert comp.has_category(MatchType.FACET_EXACT) is True
     assert comp.has_category("FACET_EXACT") is True
     assert comp.has_category(MatchType.DISTINCT) is False
+
+
+def test_sql_generators_reject_invalid_identifier() -> None:
+    """Verifies SQL generators reject unsafe table names."""
+    import pytest
+
+    with pytest.raises(ValueError, match="Invalid SQL identifier"):
+        generate_bank_schema_ddl("bad; DROP TABLE users")
+
+    with pytest.raises(ValueError, match="Invalid SQL identifier"):
+        generate_tiered_matching_cte_query("bad; DROP TABLE users")

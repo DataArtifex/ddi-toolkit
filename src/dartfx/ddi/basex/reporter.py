@@ -75,11 +75,11 @@ class BaseXReporter:
     def render_ddic_study_report(
         cls,
         data: dict[str, Any],
-        format: ReportFormat | str = ReportFormat.MARKDOWN,
+        report_format: ReportFormat | str = ReportFormat.MARKDOWN,
         custom_template_dir: str | Path | None = None,
     ) -> str:
         """Renders an executive summary report for a DDI-Codebook study."""
-        fmt = ReportFormat(format)
+        fmt = ReportFormat(report_format)
         study = data.get("study_summary", data)
 
         if fmt == ReportFormat.JSON:

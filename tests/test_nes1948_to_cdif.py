@@ -21,8 +21,8 @@ def test_nes1948_to_cdif_skos():
     cb = ddicodebook.loadxml(cb_path)
 
     # 67 variables in NES1948.xml
-    vars = cb.search_variables()
-    assert len(vars) == 67
+    variables = cb.search_variables()
+    assert len(variables) == 67
 
     resources = cb_utils.codebook_to_cdif(cb, use_skos=True)
 
@@ -34,13 +34,13 @@ def test_nes1948_to_cdif_skos():
 
     # ConceptSchemes
     concept_schemes = [r for r in resources.values() if isinstance(r, skos.ConceptScheme)]
-    vars_with_cats = [v for v in vars if v.n_catgry > 0]
+    vars_with_cats = [v for v in variables if v.n_catgry > 0]
     # In NES1948, no categories are marked as missing, so only substantive schemes are created.
     assert len(concept_schemes) == len(vars_with_cats)
 
     # Concepts
     concepts = [r for r in resources.values() if isinstance(r, skos.Concept)]
-    total_cats = sum(v.n_catgry for v in vars)
+    total_cats = sum(v.n_catgry for v in variables)
     assert len(concepts) == total_cats
 
     # DataSets, LogicalRecords, DataStructures

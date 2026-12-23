@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import asdict
 from decimal import Decimal
 from typing import Any, Literal
@@ -9,6 +10,8 @@ from dartfx.ddi.ddilifecycle import model_4_0_rc1 as m4
 from dartfx.utils import xml as ET
 
 from ..models import ConvertedLifecycleDocument
+
+logger = logging.getLogger(__name__)
 
 
 class Ddi4ModelAssembler:
@@ -1058,13 +1061,13 @@ class Ddi4ModelAssembler:
                 if s.type in ("vald", "valid"):
                     try:
                         total_responses = int(round(float(s.value)))
-                    except Exception:
-                        pass
+                    except (TypeError, ValueError) as exc:
+                        logger.debug("Skipping non-numeric valid statistic value %r: %s", s.value, exc)
             if total_responses is None and v.category_statistics:
                 try:
                     total_responses = int(round(sum(float(cs.value) for cs in v.category_statistics)))
-                except Exception:
-                    pass
+                except (TypeError, ValueError) as exc:
+                    logger.debug("Skipping non-numeric category statistics sum: %s", exc)
 
             vs_id = f"vs_{v.id}"
             vs_urn = f"urn:ddi:{v.agency}:{vs_id}:{v.version}"

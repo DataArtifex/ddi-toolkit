@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import os
 from decimal import Decimal
 from functools import lru_cache
@@ -527,8 +528,8 @@ def _parse_33_only_child(
     if target_type and target_type in model_3_3.TYPE_REGISTRY:
         try:
             return from_ddi33_element(child, cls=model_3_3.TYPE_REGISTRY[target_type], target_model="3.3")
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.debug("Typed DDI 3.3 fallback for %s: %s", target_type, exc)
     # Fallback to text content
     text = (child.text or "").strip()
     if not text and len(child) > 0:

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 from .models import HarmonizerTestCase
+
+logger = logging.getLogger(__name__)
 
 try:
     import yaml
@@ -899,8 +902,8 @@ class CaseBankLoader:
             try:
                 case = HarmonizerTestCase.model_validate(data)
                 self._cases[case.id] = case
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Skipping invalid built-in harmonizer seed case: %s", exc)
 
         # 2. Search configured disk paths for .yaml, .yml, .json
         for base_path in self.search_paths:

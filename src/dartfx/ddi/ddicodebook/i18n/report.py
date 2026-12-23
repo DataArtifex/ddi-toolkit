@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import html
+import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from ..model import codeBookType
@@ -41,13 +44,13 @@ def _get_codebooks(plan: MergePlan) -> tuple[codeBookType | None, codeBookType |
         if can_src.strip().startswith("<"):
             try:
                 cb_can = loadxmlstring(can_src)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Could not load canonical codebook XML string for report: %s", exc)
         elif can_src and Path(can_src).exists():
             try:
                 cb_can = loadxml(can_src)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Could not load canonical codebook XML file %s for report: %s", can_src, exc)
 
     if cb_tra is None:
         tra_src = getattr(plan.metadata.translated, "file", "")

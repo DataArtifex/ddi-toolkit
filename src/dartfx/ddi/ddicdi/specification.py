@@ -381,16 +381,16 @@ class DdiCdiModel(BaseModel):
         attributes = {}
         for attribute_uri in self.get_resource_ucmis_domain_attributes(resource_uri):
             properties = self.get_resource_properties(attribute_uri)
-            range = properties.get("rdfs:range")
-            if isinstance(range, list):
-                range = [self.prefixed_uri(r) for r in range]
+            rdfs_range = properties.get("rdfs:range")
+            if isinstance(rdfs_range, list):
+                rdfs_range = [self.prefixed_uri(r) for r in rdfs_range]
             else:
-                range = self.prefixed_uri(range) if range else None
+                rdfs_range = self.prefixed_uri(rdfs_range) if rdfs_range else None
             cardinality = self.get_resource_attribute_cardinality(resource_uri, attribute_uri)
             attribute = {
                 "uri": attribute_uri,
                 "label": properties.get("rdfs:label"),
-                "range": range,
+                "range": rdfs_range,
                 "cardinality": cardinality,
             }
             if inherited:
@@ -419,16 +419,16 @@ class DdiCdiModel(BaseModel):
         attributes = {}
         for attribute_uri in self.get_resource_ucmis_range_attributes(resource_uri):
             properties = self.get_resource_properties(attribute_uri)
-            range = properties.get("rdfs:range")
-            if isinstance(range, list):
-                range = [self.prefixed_uri(r) for r in range]
+            rdfs_range = properties.get("rdfs:range")
+            if isinstance(rdfs_range, list):
+                rdfs_range = [self.prefixed_uri(r) for r in rdfs_range]
             else:
-                range = self.prefixed_uri(range) if range else None
+                rdfs_range = self.prefixed_uri(rdfs_range) if rdfs_range else None
             cardinality = self.get_resource_attribute_cardinality(resource_uri, attribute_uri)
             attribute = {
                 "uri": attribute_uri,
                 "label": properties.get("rdfs:label"),
-                "range": range,
+                "range": rdfs_range,
                 "cardinality": cardinality,
             }
             if inherited:

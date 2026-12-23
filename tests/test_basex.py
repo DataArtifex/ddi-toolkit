@@ -278,11 +278,11 @@ def test_ddic_query_manager():
         assert len(vars_data[1]["categories"]["category"]) == 3
 
         # Render Reports
-        md_study = BaseXReporter.render_ddic_study_report(study, format=ReportFormat.MARKDOWN)
+        md_study = BaseXReporter.render_ddic_study_report(study, report_format=ReportFormat.MARKDOWN)
         assert "# National Election Studies, 1948" in md_study
         assert "662" in md_study
 
-        html_study = BaseXReporter.render_ddic_study_report(study, format=ReportFormat.HTML)
+        html_study = BaseXReporter.render_ddic_study_report(study, report_format=ReportFormat.HTML)
         assert "<!DOCTYPE html>" in html_study
         assert "National Election Studies, 1948" in html_study
 
@@ -528,7 +528,7 @@ def test_custom_template_directory(tmp_path: Path):
 
     rendered = BaseXReporter.render_ddic_study_report(
         {"study_summary": {"title": "Special Study"}},
-        format=ReportFormat.MARKDOWN,
+        report_format=ReportFormat.MARKDOWN,
         custom_template_dir=custom_dir,
     )
     assert "# CUSTOM TPL: Special Study" in rendered

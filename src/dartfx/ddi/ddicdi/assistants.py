@@ -208,7 +208,7 @@ class CdiClassAssistant(CdiResourceAssistant):
         cls,
         resource: CDIClassType,
         value: str,
-        type: str | None = None,
+        id_type: str | None = None,
         clear: bool = False,
     ) -> Any:
         identifier = getattr(resource, "identifier", None)
@@ -218,8 +218,8 @@ class CdiClassAssistant(CdiResourceAssistant):
         identifier = cls.set_identifiers(resource, nonddi=value)
         if identifier:
             nonddi_list = getattr(identifier, "nonDdiIdentifier", [])
-            if nonddi_list and type:
-                nonddi_list[-1].type = type
+            if nonddi_list and id_type:
+                nonddi_list[-1].type = id_type
             return nonddi_list[-1] if nonddi_list else None
         return None
 
@@ -298,7 +298,7 @@ class CdiClassAssistant(CdiResourceAssistant):
         cls.set_uri(cdi_resource, f"{base_uri}{cdi_resource_uid}")
 
         if non_ddi_id:
-            cls.add_nonddi_identifier(cdi_resource, non_ddi_id, type=non_ddi_id_type)
+            cls.add_nonddi_identifier(cdi_resource, non_ddi_id, id_type=non_ddi_id_type)
 
         return cdi_resource
 

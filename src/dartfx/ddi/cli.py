@@ -122,7 +122,7 @@ def ddic2cdi(
         Path | None,
         typer.Option("--output", "-o", help="Output file path (defaults to <ddifile>.<ext> if not specified)"),
     ] = None,
-    format: Annotated[OutputFormat, typer.Option(help="Output format")] = OutputFormat.turtle,
+    output_format: Annotated[OutputFormat, typer.Option("--format", help="Output format")] = OutputFormat.turtle,
     use_skos: Annotated[
         bool, typer.Option("--use-skos/--use-codelists", help="Use SKOS or DDI-CDI CodeLists for categories and codes")
     ] = True,
@@ -139,10 +139,10 @@ def ddic2cdi(
     logging.info(f"Converting {ddifile} to CDI")
     cb = codebook.loadxml(str(ddifile))
     graph = cb_utils.codebook_to_cdif_graph(cb, base_uri=base_uri, use_skos=use_skos)
-    serialized = graph.serialize(format=format.value)
+    serialized = graph.serialize(format=output_format.value)
 
     if output is None:
-        output = ddifile.with_suffix(f".cdi{format.extension}")
+        output = ddifile.with_suffix(f".cdi{output_format.extension}")
 
     logging.info(f"Writing output to {output}")
     output.write_text(serialized, encoding="utf-8")
@@ -155,7 +155,7 @@ def ddic2l(
         Path | None,
         typer.Option("--output", "-o", help="Output file path (defaults to <ddifile>.<ext> if not specified)"),
     ] = None,
-    format: Annotated[
+    output_format: Annotated[
         LifecycleOutputFormat,
         typer.Option("--format", "-f", help="Target output format: ddi4-json, ddi4-xml, ddi33-xml, ddi33-fragments"),
     ] = LifecycleOutputFormat.ddi4_json,
@@ -217,7 +217,7 @@ def ddic2l(
     from dartfx.ddi import ddicodebook as codebook
     from dartfx.ddi.ddicodebook import utils as cb_utils
 
-    logging.info(f"Converting {ddifile} to DDI-Lifecycle ({format.value})")
+    logging.info(f"Converting {ddifile} to DDI-Lifecycle ({output_format.value})")
     cb = codebook.loadxml(str(ddifile))
     converter = cb_utils.codebook_to_lifecycle(
         cb,
@@ -231,33 +231,33 @@ def ddic2l(
         strict=strict,
     )
 
-    if format == LifecycleOutputFormat.ddi4_json:
+    if output_format == LifecycleOutputFormat.ddi4_json:
         serialized = converter.to_ddi4_json(indent=2 if pretty else 0)
-    elif format == LifecycleOutputFormat.ddi4_jsonl:
+    elif output_format == LifecycleOutputFormat.ddi4_jsonl:
         serialized = converter.to_ddi4_jsonl()
-    elif format == LifecycleOutputFormat.ddi4_xml:
+    elif output_format == LifecycleOutputFormat.ddi4_xml:
         from dartfx.ddi.ddilifecycle import model_4_0_rc1 as m4
 
         ET.register_namespace("", m4.TARGET_NAMESPACE)
         ET.register_namespace(m4.XSI_PREFIX, m4.XSI_NAMESPACE)
         study_unit = converter.to_ddi4()
         serialized = study_unit.to_xml(xml_declaration=True)
-    elif format == LifecycleOutputFormat.ddi33_xml:
+    elif output_format == LifecycleOutputFormat.ddi33_xml:
         serialized = converter.to_ddi33_xml(pretty=pretty, urn_only=urn_only)
-    elif format == LifecycleOutputFormat.ddi33_fragments:
+    elif output_format == LifecycleOutputFormat.ddi33_fragments:
         frags = converter.to_ddi33_fragments(pretty=pretty, urn_only=urn_only)
         serialized = "\n".join(frags)
     else:
-        raise typer.BadParameter(f"Unsupported format: {format}")
+        raise typer.BadParameter(f"Unsupported format: {output_format}")
 
     if output is None:
-        output = ddifile.with_suffix(format.extension)
+        output = ddifile.with_suffix(output_format.extension)
 
     logging.info(f"Writing output to {output}")
     output.write_text(serialized, encoding="utf-8")
 
     stats_file: Path | None = None
-    if format in (LifecycleOutputFormat.ddi4_json, LifecycleOutputFormat.ddi4_jsonl):
+    if output_format in (LifecycleOutputFormat.ddi4_json, LifecycleOutputFormat.ddi4_jsonl):
         summary_peek = converter.get_summary()
         if summary_peek.get("variable_statistics_count", 0) > 0:
             stats_name = output.name.replace(".ddi40.jsonl", ".stats.ddi40.json").replace(
@@ -930,7 +930,7 @@ def ddil324(
             help="Output file path (defaults to <xmlfile>.<ext> if not specified)",
         ),
     ] = None,
-    filter: Annotated[
+    element_filter: Annotated[
         list[str] | None,
         typer.Option(
             "--filter",
@@ -1018,7 +1018,7 @@ def ddil324(
             output_file=output,
             format=format.value,
             json_style=json_style.value,
-            resource_types=filter,
+            resource_types=element_filter,
             limit=limit,
             pretty=pretty,
             on_error=handle_error,
@@ -1455,8 +1455,8 @@ def _detect_ddi_xml_standard(xmlfile: Path) -> str:
             ):
                 return "ddil"
             break
-    except Exception:
-        pass
+    except (ET.ParseError, ET.XMLSecurityError, OSError) as exc:
+        logging.debug("XML sniffing failed for %s: %s", xmlfile, exc)
     name = xmlfile.name.lower()
     if "codebook" in name or ".ddic." in name:
         return "ddic"

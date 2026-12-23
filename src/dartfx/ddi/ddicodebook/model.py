@@ -236,11 +236,18 @@ class XmlAttribute:
         return str(self.value)
 
 
+_MODEL_REGISTRY: dict[str, type[baseElementType]] = {}
+
+
 class baseElementType(BaseModel):
     """The base class all DDI elements are based on.
 
     All the parsing and processing is done in this base class.
     """
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        _MODEL_REGISTRY[cls.__name__] = cls
 
     model_config = ConfigDict(extra="allow", populate_by_name=True, arbitrary_types_allowed=True)
 
@@ -362,7 +369,7 @@ class baseElementType(BaseModel):
                 if property_annotation:
                     if property_annotation["is_ddi_element"]:
                         # create the object instance based on the type/class
-                        instance_cls = globals()[property_annotation["type"]]
+                        instance_cls = _MODEL_REGISTRY[property_annotation["type"]]
                         instance = instance_cls()
 
                         # parse the XML element
@@ -383,7 +390,7 @@ class baseElementType(BaseModel):
                         f"No type annotation found for child element {base_name} in {self.__class__.__name__}"
                     )
             else:
-                abstract_cls = globals().get("abstractTextType")
+                abstract_cls = _MODEL_REGISTRY.get("abstractTextType")
                 if (
                     abstract_cls
                     and isinstance(self, abstract_cls)
@@ -501,12 +508,12 @@ class baseElementType(BaseModel):
             try:
                 ann = inspect.get_annotations(base_cls)
                 all_annotations.update(ann)
-            except Exception:
-                pass
+            except (TypeError, ValueError, AttributeError) as exc:
+                logging.debug("Could not inspect annotations on %s: %s", base_cls, exc)
 
-        for property, annotation in all_annotations.items():
+        for prop_name, annotation in all_annotations.items():
             # Ignore internal pydantic fields/methods
-            if property.startswith("_") or property in ["model_config", "model_fields"]:
+            if prop_name.startswith("_") or prop_name in ["model_config", "model_fields"]:
                 continue
 
             annotation_str = str(annotation)
@@ -540,20 +547,20 @@ class baseElementType(BaseModel):
 
             # check if this inherits from baseElementType (now BaseModel)
             # We use string lookup
-            cls = globals().get(property_type)
+            cls = _MODEL_REGISTRY.get(property_type)
             is_ddi_element = False
             if cls and issubclass(cls, BaseModel):
                 is_ddi_element = True
 
             # initialize info to return for this property
             annotation_info = {
-                "name": property,
+                "name": prop_name,
                 "type": property_type,
                 "is_list": is_list,
                 "is_ddi_element": is_ddi_element,
             }
 
-            annotations_info[property] = annotation_info
+            annotations_info[prop_name] = annotation_info
         return annotations_info
 
 
