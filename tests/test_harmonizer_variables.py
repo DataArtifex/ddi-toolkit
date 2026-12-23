@@ -421,9 +421,7 @@ def test_variable_from_ddi_cdi():
     cb = ddicodebook.loadxml(data_path)
     resources = cb_utils.codebook_to_cdif(cb, use_skos=True)
 
-    cdi_vars = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, cdi_model.InstanceVariable)
-    ]
+    cdi_vars = [r for r in resources.values() if isinstance(r, cdi_model.InstanceVariable)]
     assert len(cdi_vars) >= 1
     var_cdi = cdi_vars[0]
 
