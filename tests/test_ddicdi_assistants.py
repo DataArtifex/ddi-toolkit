@@ -1,36 +1,24 @@
 from dartfx.ddi.ddicdi import model_1_1_0 as model
-from dartfx.ddi.ddicdi.assistants import (
-    CdiAssistant,
-    CdiClassAssistant,
-    CdiResourceAssistant,
-)
+from dartfx.ddi.ddicdi.assistants import CdiClassAssistant, CdiDataTypeAssistant
 
 
 def test_create_instance_variable():
     name = "GENDER"
-    # Using generic CdiClassAssistant instead of VariableAssistant
-    assistant = CdiClassAssistant.create(model.InstanceVariable, name=name)
+    var = CdiClassAssistant.create(model.InstanceVariable, name=name)
 
-    # Check type: it should be the assistant wrapping the resource
-    assert isinstance(assistant, CdiClassAssistant)
-    assert isinstance(assistant.resource, model.InstanceVariable)
+    assert isinstance(var, model.InstanceVariable)
+    assert var.name is not None
+    assert len(var.name) == 1
+    assert var.name[0].name == name
 
-    # Proxy check: Assistant should expose resource properties
-    assert assistant.name is not None
-    assert len(assistant.name) == 1
-    assert assistant.name[0].name == name
+    assert var.identifier is not None
+    assert var.identifier.ddiIdentifier is not None
 
-    # Check identifiers
-    assert assistant.identifier is not None
-    assert assistant.identifier.ddiIdentifier is not None
-
-    # Method proxy check: get_ddi_identifier_value should be available on assistant
-    ddi_id = assistant.get_ddi_identifier_value()  # type: ignore
+    ddi_id = CdiClassAssistant.get_ddi_identifier_value(var)
     assert ddi_id is not None
     assert "_InstanceVariable" in ddi_id
 
-    # Check URI via proxy
-    uri = assistant.get_uri()  # type: ignore
+    uri = CdiClassAssistant.get_uri(var)
     assert uri is not None
     assert uri.startswith("urn:ddi-cdi:")
 
@@ -38,120 +26,94 @@ def test_create_instance_variable():
 def test_factory_with_custom_ids():
     id_prefix = "prefix"
     id_suffix = "suffix"
-    assistant = CdiClassAssistant.factory(model.InstanceVariable, id_prefix=id_prefix, id_suffix=id_suffix)
+    var = CdiClassAssistant.factory(model.InstanceVariable, id_prefix=id_prefix, id_suffix=id_suffix)
 
-    assert isinstance(assistant, CdiClassAssistant)
-    ddi_id = assistant.get_ddi_identifier_value()  # type: ignore
+    assert isinstance(var, model.InstanceVariable)
+    ddi_id = CdiClassAssistant.get_ddi_identifier_value(var)
     assert ddi_id == f"{id_prefix}_InstanceVariable_{id_suffix}"
 
-    uri = assistant.get_uri()  # type: ignore
-    assert str(uri) == f"urn:ddi-cdi:{ddi_id}"
+    uri = CdiClassAssistant.get_uri(var)
+    assert uri == f"urn:ddi-cdi:{ddi_id}"
 
 
 def test_create_instance_variable_with_kwargs():
-    assistant = CdiClassAssistant.create(
-        model.InstanceVariable, name="VAR1", id_prefix="p", id_suffix="s", non_ddi_id="sid"
+    var = CdiClassAssistant.create(
+        model.InstanceVariable,
+        name="VAR1",
+        id_prefix="p",
+        id_suffix="s",
+        non_ddi_id="sid",
     )
 
-    assert assistant.name[0].name == "VAR1"
-    ddi_id = assistant.get_ddi_identifier_value()  # type: ignore
-    assert ddi_id == "p_InstanceVariable_s"
-
-    # Check non-ddi identifier proxy
-    assert assistant.identifier.nonDdiIdentifier is not None
-    assert assistant.identifier.nonDdiIdentifier[0].value == "sid"
-
-
-def test_automated_instance_binding():
-    # Test that we can call ResourceAssistant methods directly on the assistant instance
-    assistant = CdiClassAssistant.create(model.InstanceVariable, name="TEST_VAR")
-
-    # This calls ResourceAssistant.set_ddi_identifier(assistant.resource, "NEW_ID")
-    assistant.set_ddi_identifier("NEW_ID")  # type: ignore
-
-    assert assistant.get_ddi_identifier_value() == "NEW_ID"  # type: ignore
-    assert assistant.resource.get_ddi_identifier_value() == "NEW_ID"  # type: ignore
-
-    assistant.set_simple_name("UPDATED_NAME")  # type: ignore
-    assert assistant.name[0].name == "UPDATED_NAME"
+    assert var.name is not None
+    assert var.name[0].name == "VAR1"
+    assert CdiClassAssistant.get_ddi_identifier_value(var) == "p_InstanceVariable_s"
+    assert var.identifier is not None
+    assert var.identifier.nonDdiIdentifier is not None
+    assert var.identifier.nonDdiIdentifier[0].value == "sid"
 
 
-def test_automated_instance_binding_isolation():
-    # We add a dummy instance method to CdiClassAssistant
-    def assistant_only_method(_self):
-        return "I am private to the assistant"
+def test_identifier_and_label_helpers():
+    var = CdiClassAssistant.create(model.InstanceVariable, name="TEST_VAR")
 
-    CdiClassAssistant.assistant_only_method = assistant_only_method  # type: ignore[attr-defined]
+    CdiClassAssistant.set_ddi_identifier(var, "NEW_ID")
+    assert CdiClassAssistant.get_ddi_identifier_value(var) == "NEW_ID"
 
-    # Check that the assistant instance DOES have it
-    assistant = CdiClassAssistant.create(model.InstanceVariable, name="isolation_test")
-    assert assistant.assistant_only_method() == "I am private to the assistant"
+    CdiClassAssistant.set_simple_name(var, "UPDATED_NAME")
+    assert var.name is not None
+    assert var.name[0].name == "UPDATED_NAME"
 
-    # Check that the underlying CDIResource does NOT have it
-    assert not hasattr(assistant.resource, "assistant_only_method")
+    CdiClassAssistant.set_simple_display_label(var, "Test Label", language="en")
+    assert var.displayLabel is not None
+    assert var.displayLabel[0].languageSpecificString is not None
+    assert var.displayLabel[0].languageSpecificString[0].content == "Test Label"
 
 
-def test_classmethod_selective_exposure():
-    from dartfx.ddi.ddicdi import model_1_1_0 as model
-    from dartfx.ddi.ddicdi.assistants import (
-        CdiResourceAssistant,
-        automate_instance_methods,
+def test_relationship_helpers():
+    from rdflib import URIRef
+
+    cl = CdiClassAssistant.create(model.CodeList, id_prefix="cl")
+    cs = CdiClassAssistant.create(model.CategorySet, id_prefix="cs")
+    cat = CdiClassAssistant.create(model.Category, id_prefix="ca")
+    notation = CdiDataTypeAssistant.create(model.Notation, id_prefix="nt")
+    cat_uri = CdiClassAssistant.get_uri(cat)
+    nt_uri = CdiDataTypeAssistant.get_uri(notation)
+    assert cat_uri is not None
+    assert nt_uri is not None
+    code = CdiClassAssistant.create(
+        model.Code,
+        id_prefix="co",
+        denotes=URIRef(cat_uri),
+        uses_Notation=URIRef(nt_uri),
     )
+    lr = CdiClassAssistant.create(model.LogicalRecord, id_prefix="lr")
+    var = CdiClassAssistant.create(model.InstanceVariable, id_prefix="v", name="AGE")
 
-    class OtherAssistant(CdiResourceAssistant):
-        @classmethod
-        def resource_helper(cls, _resource: model.CDIResource):
-            return "bound"
+    assert CdiClassAssistant.add_code(cl, code)
+    assert cl.has_Code is not None
+    assert len(cl.has_Code) == 1
 
-    @automate_instance_methods(model.CDIResource)
-    class SelectiveAssistant(CdiAssistant):
-        @classmethod
-        def plain_utility(cls, data: str):
-            return f"data: {data}"
+    assert CdiClassAssistant.add_categories(cs, cat)
+    assert cs.has_Category is not None
+    assert len(cs.has_Category) == 1
 
-    res = model.InstanceVariable()
-    assistant = SelectiveAssistant(resource=res)
-
-    # OtherAssistant bound 'resource_helper' to CDIResource
-    resource_helper = getattr(res, "resource_helper", None)
-    assert callable(resource_helper)
-    assert resource_helper() == "bound"
-
-    # SelectiveAssistant proxies to res, which has the method!
-    # This works because SelectiveAssistant doesn't have its own 'resource_helper'.
-    assert assistant.resource_helper() == "bound"
-
-    # Should NOT be bound to resource
-    assert not hasattr(res, "plain_utility")
-
-    # Should work on the class
-    assert SelectiveAssistant.plain_utility("test") == "data: test"
+    assert CdiClassAssistant.add_variable(lr, var)
+    assert lr.has_InstanceVariable is not None
+    assert len(lr.has_InstanceVariable) == 1
 
 
-def test_subclass_automatic_binding():
-    class SubAssistant(CdiResourceAssistant):
-        @classmethod
-        def subclass_helper(cls, _resource: model.CDIResource):
-            return "from subclass"
+def test_generic_create_category():
+    category = CdiClassAssistant.create(model.Category, name="Category1")
 
-    assistant = CdiClassAssistant.create(model.InstanceVariable, name="subclass_test")
-
-    # The method should be bound to the underlying resource
-    assert hasattr(assistant.resource, "subclass_helper")
-
-    # And accessible via the assistant proxy
-    assert assistant.subclass_helper() == "from subclass"
+    assert isinstance(category, model.Category)
+    assert category.name is not None
+    assert category.name[0].name == "Category1"
+    assert CdiClassAssistant.get_ddi_identifier_value(category) is not None
 
 
-def test_generic_create():
-    # Test that we can create any CDI class using the generic create method.
-    # We use Category because it has a 'name' attribute.
-    name = "Category1"
-    assistant = CdiClassAssistant.create(model.Category, name=name)
-
-    assert isinstance(assistant.resource, model.Category)
-    assert assistant.name[0].name == name
-    assert assistant.get_ddi_identifier_value() is not None  # type: ignore
-    get_ddi_identifier_value = getattr(assistant.resource, "get_ddi_identifier_value", None)
-    assert callable(get_ddi_identifier_value)
-    assert get_ddi_identifier_value() is not None
+def test_datatype_create_without_ddi_identifier():
+    notation = CdiDataTypeAssistant.create(model.Notation, id_prefix="nt")
+    assert isinstance(notation, model.Notation)
+    uri = CdiDataTypeAssistant.get_uri(notation)
+    assert uri is not None
+    assert uri.startswith("urn:ddi-cdi:nt_Notation")

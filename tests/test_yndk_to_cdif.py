@@ -24,9 +24,7 @@ def test_simple_to_cdi_skos():
     assert isinstance(resources, dict)
 
     # Logic for simple_yndk.xml: 1 variable, 3 categories (1 missing)
-    instance_vars = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.InstanceVariable)
-    ]
+    instance_vars = [r for r in resources.values() if isinstance(r, model.InstanceVariable)]
     assert len(instance_vars) == 1
 
     # SKOS Concept Schemes (Substantive + Sentinel)
@@ -39,25 +37,19 @@ def test_simple_to_cdi_skos():
 
     # Value Domains (Substantive + Sentinel)
     value_domains = [
-        r
-        for r in resources.values()
-        if hasattr(r, "resource") and isinstance(r.resource, (model.SubstantiveValueDomain, model.SentinelValueDomain))
+        r for r in resources.values() if isinstance(r, (model.SubstantiveValueDomain, model.SentinelValueDomain))
     ]
     assert len(value_domains) == 2
 
     # Higher level objects
-    datasets = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.DataSet)]
+    datasets = [r for r in resources.values() if isinstance(r, model.DataSet)]
     assert len(datasets) == 1
 
-    logical_records = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.LogicalRecord)
-    ]
+    logical_records = [r for r in resources.values() if isinstance(r, model.LogicalRecord)]
     assert len(logical_records) == 1
     assert len(logical_records[0].has_InstanceVariable) == 1
 
-    data_structures = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.DataStructure)
-    ]
+    data_structures = [r for r in resources.values() if isinstance(r, model.DataStructure)]
     ds = data_structures[0]
     assert len(ds.has_ComponentPosition) == 1
 
@@ -89,35 +81,31 @@ def test_simple_to_cdi_native():
     assert isinstance(resources, dict)
 
     # InstanceVariable
-    instance_vars = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.InstanceVariable)
-    ]
+    instance_vars = [r for r in resources.values() if isinstance(r, model.InstanceVariable)]
     assert len(instance_vars) == 1
 
     # Native categories and codes (3 cats, 3 notations, 3 codes)
-    categories = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.Category)]
+    categories = [r for r in resources.values() if isinstance(r, model.Category)]
     assert len(categories) == 3
 
-    codes = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.Code)]
+    codes = [r for r in resources.values() if isinstance(r, model.Code)]
     assert len(codes) == 3
 
-    notations = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.Notation)]
+    notations = [r for r in resources.values() if isinstance(r, model.Notation)]
     assert len(notations) == 3
 
     # Value Domains (Substantive + Sentinel)
     value_domains = [
-        r
-        for r in resources.values()
-        if hasattr(r, "resource") and isinstance(r.resource, (model.SubstantiveValueDomain, model.SentinelValueDomain))
+        r for r in resources.values() if isinstance(r, (model.SubstantiveValueDomain, model.SentinelValueDomain))
     ]
     assert len(value_domains) == 2
 
     # CodeLists (Substantive + Sentinel)
-    code_lists = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.CodeList)]
+    code_lists = [r for r in resources.values() if isinstance(r, model.CodeList)]
     assert len(code_lists) == 2
 
     # CategorySets (Substantive + Sentinel)
-    cat_sets = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.CategorySet)]
+    cat_sets = [r for r in resources.values() if isinstance(r, model.CategorySet)]
     assert len(cat_sets) == 2
 
     # Verify relationships on a Code

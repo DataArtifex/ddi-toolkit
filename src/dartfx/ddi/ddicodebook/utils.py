@@ -6,7 +6,7 @@ import urllib.parse
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from dartfx.utils import xml as ET
 
@@ -40,7 +40,6 @@ from .profiler import (
 if TYPE_CHECKING:
     from rdflib import Graph
 
-    from ..ddicdi.assistants import CdiAssistant
     from .converters import CodebookToLifecycleConverter
 
 __all__ = [
@@ -533,7 +532,7 @@ def _codebook_to_cdif_impl(
     max_variables: int | None = None,
     strict_ids: bool = False,
     include_variables: bool = True,
-) -> tuple[dict[str, CdiAssistant], dict[str, Any]]:
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """
     Converts a DDI-Codebook into a dictionary of DDI-CDI resources based on the CDIF Profile,
     alongside file/variable allocation statistics.
@@ -576,6 +575,17 @@ def _codebook_to_cdif_impl(
     from ..ddicdi.assistants import CdiClassAssistant
     from ..ddicdi.model_1_1_0 import TypedString
 
+    def _get_cdi_uri(resource: model.CDIResource) -> str:
+        uri = CdiClassAssistant.get_uri(resource)
+        if uri is None:
+            raise ValueError(f"CDI resource has no URI: {resource!r}")
+        return uri
+
+    def _register_cdi(resources_map: dict[str, Any], resource: model.CDIResource) -> str:
+        uri = _get_cdi_uri(resource)
+        resources_map[uri] = resource
+        return uri
+
     # Initialize
     cdi_resources: dict[str, Any] = {}
     if not base_uri:
@@ -597,8 +607,8 @@ def _codebook_to_cdif_impl(
             non_ddi_id_type="ddi-codebook",
         )
         datasets[fid] = cdi_dataset
-        cdi_dataset.set_simple_name("DDI-CDI DataSet")  # type: ignore
-        cdi_resources[cdi_dataset.get_uri()] = cdi_dataset  # type: ignore
+        CdiClassAssistant.set_simple_name(cdi_dataset, "DDI-CDI DataSet")
+        _register_cdi(cdi_resources, cdi_dataset)
 
         # logical record
         cdi_logical_record = CdiClassAssistant.factory(
@@ -609,8 +619,13 @@ def _codebook_to_cdif_impl(
             non_ddi_id_type="ddi-codebook",
         )
         logical_records[fid] = cdi_logical_record
-        cdi_resources[cdi_logical_record.get_uri()] = cdi_logical_record  # type: ignore
-        cdi_dataset.add_resources(cdi_logical_record, "has_LogicalRecord", exact_match=False)  # type: ignore
+        _register_cdi(cdi_resources, cdi_logical_record)
+        CdiClassAssistant.add_resources(
+            cdi_dataset,
+            cdi_logical_record,
+            "has_LogicalRecord",
+            exact_match=False,
+        )
 
         # data structure
         cdi_data_structure = CdiClassAssistant.factory(
@@ -621,8 +636,8 @@ def _codebook_to_cdif_impl(
             non_ddi_id_type="ddi-codebook",
         )
         data_structures[fid] = cdi_data_structure
-        cdi_resources[cdi_data_structure.get_uri()] = cdi_data_structure  # type: ignore
-        cdi_dataset.add_data_structure(cdi_data_structure)  # type: ignore
+        _register_cdi(cdi_resources, cdi_data_structure)
+        CdiClassAssistant.add_data_structure(cdi_dataset, cdi_data_structure)
 
     # VARIABLES (filter by selected files + apply water-filling budget if max_variables is set)
     all_cb_vars = codebook.search_variables() if include_variables else []
@@ -671,9 +686,12 @@ def _codebook_to_cdif_impl(
             non_ddi_id=effective_var_id,
             non_ddi_id_type="ddi-codebook",
         )
-        cdi_instance_var.set_simple_name(cb_var.get_name())  # type: ignore
-        cdi_instance_var.set_simple_display_label(cb_var.get_label() or cb_var.get_name())  # type: ignore
-        cdi_resources[cdi_instance_var.get_uri()] = cdi_instance_var  # type: ignore
+        CdiClassAssistant.set_simple_name(cdi_instance_var, cb_var.get_name())
+        CdiClassAssistant.set_simple_display_label(
+            cdi_instance_var,
+            cb_var.get_label() or cb_var.get_name(),
+        )
+        _register_cdi(cdi_resources, cdi_instance_var)
         cb_cdi_vars[effective_var_id] = cdi_instance_var
 
         # categories and codes
@@ -690,16 +708,21 @@ def _codebook_to_cdif_impl(
                     non_ddi_id=effective_var_id,
                     non_ddi_id_type="ddi-codebook",
                 )
-                cdi_resources[cdi_substantive_value_domain.get_uri()] = cdi_substantive_value_domain  # type: ignore
+                _register_cdi(cdi_resources, cdi_substantive_value_domain)
                 # associate substantive value domain with variable
-                cdi_instance_var.add_resources(cdi_substantive_value_domain, "takesSubstantiveValues")  # type: ignore
+                CdiClassAssistant.add_resources(
+                    cdi_instance_var,
+                    cdi_substantive_value_domain,
+                    "takesSubstantiveValues",
+                )
                 if use_skos:
                     # SKOS substantive concept scheme
                     uri = f"urn:ddi-cdi:{base_uri}_ConceptScheme_{effective_var_id}"
                     cdi_substantive_concept_scheme = skos.ConceptScheme(id=uri)
                     cdi_resources[str(uri)] = cdi_substantive_concept_scheme
-                    cdi_substantive_value_domain.add_resources(  # type: ignore
-                        cast(Any, cdi_substantive_concept_scheme),
+                    CdiClassAssistant.add_resources(
+                        cdi_substantive_value_domain,
+                        cdi_substantive_concept_scheme,
                         "takesValuesFrom",
                         exact_match=False,
                     )
@@ -713,10 +736,11 @@ def _codebook_to_cdif_impl(
                         non_ddi_id_type="ddi-codebook",
                         allowsDuplicates=False,
                     )
-                    cdi_resources[cdi_substantive_code_list.get_uri()] = cdi_substantive_code_list  # type: ignore
+                    _register_cdi(cdi_resources, cdi_substantive_code_list)
                     # associate code list with substantive value domain
-                    cdi_substantive_value_domain.add_resources(  # type: ignore
-                        cdi_substantive_code_list,  # type: ignore[arg-type]
+                    CdiClassAssistant.add_resources(
+                        cdi_substantive_value_domain,
+                        cdi_substantive_code_list,
                         "takesValuesFrom",
                         exact_match=False,
                     )
@@ -729,9 +753,12 @@ def _codebook_to_cdif_impl(
                         non_ddi_id_type="ddi-codebook",
                         allowsDuplicates=False,
                     )
-                    cdi_resources[cdi_substantive_category_set.get_uri()] = cdi_substantive_category_set  # type: ignore
+                    _register_cdi(cdi_resources, cdi_substantive_category_set)
                     # associate category set with code list
-                    cdi_substantive_code_list.set_category_set(cdi_substantive_category_set)  # type: ignore
+                    CdiClassAssistant.set_category_set(
+                        cdi_substantive_code_list,
+                        cdi_substantive_category_set,
+                    )
             #
             # SENTINEL VALUE DOMAIN
             #
@@ -744,16 +771,21 @@ def _codebook_to_cdif_impl(
                     non_ddi_id=effective_var_id,
                     non_ddi_id_type="ddi-codebook",
                 )
-                cdi_resources[cdi_sentinel_value_domain.get_uri()] = cdi_sentinel_value_domain  # type: ignore
+                _register_cdi(cdi_resources, cdi_sentinel_value_domain)
                 # associate sentinel value domain with variable
-                cdi_instance_var.add_resources(cdi_sentinel_value_domain, "takesSentinelValues")  # type: ignore
+                CdiClassAssistant.add_resources(
+                    cdi_instance_var,
+                    cdi_sentinel_value_domain,
+                    "takesSentinelValues",
+                )
                 if use_skos:
                     # SKOS sentinel concept scheme
                     uri = f"urn:ddi-cdi:{base_uri}_SentinelConceptScheme_{effective_var_id}"
                     cdi_sentinel_concept_scheme = skos.ConceptScheme(id=uri)
                     cdi_resources[str(uri)] = cdi_sentinel_concept_scheme
-                    cdi_sentinel_value_domain.add_resources(  # type: ignore
-                        cast(Any, cdi_sentinel_concept_scheme),
+                    CdiClassAssistant.add_resources(
+                        cdi_sentinel_value_domain,
+                        cdi_sentinel_concept_scheme,
                         "takesValuesFrom",
                         exact_match=False,
                     )
@@ -767,10 +799,11 @@ def _codebook_to_cdif_impl(
                         non_ddi_id_type="ddi-codebook",
                         allowsDuplicates=False,
                     )
-                    cdi_resources[cdi_sentinel_code_list.get_uri()] = cdi_sentinel_code_list  # type: ignore
+                    _register_cdi(cdi_resources, cdi_sentinel_code_list)
                     # associate code list with substantive value domain
-                    cdi_sentinel_value_domain.add_resources(  # type: ignore
-                        cdi_sentinel_code_list,  # type: ignore[arg-type]
+                    CdiClassAssistant.add_resources(
+                        cdi_sentinel_value_domain,
+                        cdi_sentinel_code_list,
                         "takesValuesFrom",
                         exact_match=False,
                     )
@@ -784,9 +817,12 @@ def _codebook_to_cdif_impl(
                         non_ddi_id_type="ddi-codebook",
                         allowsDuplicates=False,
                     )
-                    cdi_resources[cdi_sentinel_category_set.get_uri()] = cdi_sentinel_category_set  # type: ignore
+                    _register_cdi(cdi_resources, cdi_sentinel_category_set)
                     # associate category set with code list
-                    cdi_sentinel_code_list.set_category_set(cdi_sentinel_category_set)  # type: ignore
+                    CdiClassAssistant.set_category_set(
+                        cdi_sentinel_code_list,
+                        cdi_sentinel_category_set,
+                    )
 
             # categories and codes
             for catgry in cb_var.catgry:
@@ -831,8 +867,8 @@ def _codebook_to_cdif_impl(
                         non_ddi_id=catgry.id or code_value,
                         non_ddi_id_type="ddi-codebook" if catgry.id else "code-value",
                     )
-                    cdi_category.set_simple_name(code_label)  # type: ignore
-                    cdi_resources[cdi_category.get_uri()] = cdi_category  # type: ignore
+                    CdiClassAssistant.set_simple_name(cdi_category, code_label)
+                    cdi_category_uri = _register_cdi(cdi_resources, cdi_category)
 
                     # code notation
                     cdi_code_notation = CdiClassAssistant.factory(
@@ -843,28 +879,32 @@ def _codebook_to_cdif_impl(
                         non_ddi_id_type="code-value",
                     )
                     cdi_code_notation.content = TypedString(content=code_label)
-                    cdi_resources[cdi_code_notation.get_uri()] = cdi_code_notation  # type: ignore
+                    cdi_code_notation_uri = _register_cdi(cdi_resources, cdi_code_notation)
                     # add inverse relation on Category
-                    cdi_category.add_resources(cdi_code_notation, "notation_represents_category")  # type: ignore
+                    CdiClassAssistant.add_resources(
+                        cdi_category,
+                        cdi_code_notation,
+                        "notation_represents_category",
+                    )
 
                     # code
                     cdi_code = CdiClassAssistant.factory(
                         model.Code,
                         id_prefix=base_uri,
                         id_suffix=f"{effective_var_id}_{code_value_uid}",
-                        denotes=URIRef(cdi_category.get_uri()),  # type: ignore
-                        uses_Notation=URIRef(cdi_code_notation.get_uri()),  # type: ignore
+                        denotes=URIRef(cdi_category_uri),
+                        uses_Notation=URIRef(cdi_code_notation_uri),
                         non_ddi_id=code_value,
                         non_ddi_id_type="code-value",
                     )
-                    cdi_resources[cdi_code.get_uri()] = cdi_code  # type: ignore
+                    _register_cdi(cdi_resources, cdi_code)
 
                     if not catgry.is_missing:
-                        cdi_substantive_code_list.add_code(cdi_code)  # type: ignore
-                        cdi_substantive_category_set.add_categories(cdi_category)  # type: ignore
+                        CdiClassAssistant.add_code(cdi_substantive_code_list, cdi_code)
+                        CdiClassAssistant.add_categories(cdi_substantive_category_set, cdi_category)
                     else:
-                        cdi_sentinel_code_list.add_code(cdi_code)  # type: ignore
-                        cdi_sentinel_category_set.add_categories(cdi_category)  # type: ignore
+                        CdiClassAssistant.add_code(cdi_sentinel_code_list, cdi_code)
+                        CdiClassAssistant.add_categories(cdi_sentinel_category_set, cdi_category)
 
         # associate the variable with logical records and data structures
         var_file_ids = cb_var.files.split() if cb_var.files else []
@@ -882,7 +922,7 @@ def _codebook_to_cdif_impl(
                 if not var_logical_record:
                     logging.warning(f"Logical record {cb_file_id} not found for variable {effective_var_id}")
                     continue
-                var_logical_record.add_variable(cdi_instance_var)  # type: ignore
+                CdiClassAssistant.add_variable(var_logical_record, cdi_instance_var)
 
                 # variable position in data structure
                 var_data_structure = data_structures.get(cb_file_id)
@@ -896,9 +936,14 @@ def _codebook_to_cdif_impl(
                     id_suffix=f"{cb_file_id}_{effective_var_id}",
                     value=positions[cb_file_id],
                 )
-                component_position.indexes = cdi_instance_var.get_uri()  # type: ignore[call-arg]
-                var_data_structure.add_resources(component_position, "has_ComponentPosition", exact_match=False)  # type: ignore
-                cdi_resources[component_position.get_uri()] = component_position  # type: ignore
+                component_position.indexes = URIRef(_get_cdi_uri(cdi_instance_var))
+                CdiClassAssistant.add_resources(
+                    var_data_structure,
+                    component_position,
+                    "has_ComponentPosition",
+                    exact_match=False,
+                )
+                _register_cdi(cdi_resources, component_position)
                 positions[cb_file_id] += 1
         else:
             logging.warning(f"Variable {effective_var_id} is not associated with any files")
@@ -913,7 +958,7 @@ def codebook_to_cdif_with_stats(
     use_skos: bool = True,
     max_variables: int | None = None,
     strict_ids: bool = False,
-) -> tuple[dict[str, CdiAssistant], dict[str, Any]]:
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Convert a DDI-Codebook into DDI-CDI resources and return allocation stats."""
     return _codebook_to_cdif_impl(
         codebook=codebook,
@@ -933,7 +978,7 @@ def codebook_to_cdif(
     max_variables: int | None = None,
     strict_ids: bool = False,
     include_variables: bool = True,
-) -> dict[str, CdiAssistant]:
+) -> dict[str, Any]:
     """
     Converts a DDI-Codebook into a dictionary of DDI-CDI resources based on the CDIF Profile.
     """

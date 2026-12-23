@@ -8,8 +8,6 @@ from typing import Any
 import pyshacl
 from rdflib import Graph
 
-from .assistants import CdiAssistant
-
 
 @lru_cache(maxsize=1)
 def _load_cdi_shacl_graph() -> Graph:
@@ -20,7 +18,7 @@ def _load_cdi_shacl_graph() -> Graph:
     return g
 
 
-def ddi_cdi_resources_to_graph(resources: dict[str, CdiAssistant]) -> Graph:
+def ddi_cdi_resources_to_graph(resources: dict[str, Any]) -> Graph:
     """
     Helper to convert a stack of DdiCdiResources to a RDF Graph
     """
@@ -29,9 +27,7 @@ def ddi_cdi_resources_to_graph(resources: dict[str, CdiAssistant]) -> Graph:
     g.bind("skos", "http://www.w3.org/2004/02/skos/core#")
 
     for r in resources.values():
-        if hasattr(r, "add_to_rdf_graph"):
-            r.add_to_rdf_graph(g)
-        elif hasattr(r, "to_rdf_graph"):
+        if hasattr(r, "to_rdf_graph"):
             r.to_rdf_graph(graph=g)
         else:
             logging.warning(f"Resource {r} has no serialization method")
@@ -100,7 +96,7 @@ _CDI_REFERENTIAL_QUERIES: tuple[tuple[str, str, str], ...] = (
 
 
 def validate_ddi_cdi(
-    data: Graph | str | Path | dict[str, CdiAssistant] | Any,
+    data: Graph | str | Path | dict[str, Any] | Any,
     *,
     profile: str | None = "cdif",
     strict: bool = False,

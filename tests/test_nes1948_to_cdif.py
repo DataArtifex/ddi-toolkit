@@ -28,10 +28,8 @@ def test_nes1948_to_cdif_skos():
 
     assert isinstance(resources, dict)
 
-    # InstanceVariables (wrapped in assistants)
-    instance_vars = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.InstanceVariable)
-    ]
+    # InstanceVariables
+    instance_vars = [r for r in resources.values() if isinstance(r, model.InstanceVariable)]
     assert len(instance_vars) == 67
 
     # ConceptSchemes
@@ -45,24 +43,18 @@ def test_nes1948_to_cdif_skos():
     total_cats = sum(v.n_catgry for v in vars)
     assert len(concepts) == total_cats
 
-    # DataSets, LogicalRecords, DataStructures (wrapped in assistants)
-    datasets = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.DataSet)]
+    # DataSets, LogicalRecords, DataStructures
+    datasets = [r for r in resources.values() if isinstance(r, model.DataSet)]
     assert len(datasets) == 1
 
-    logical_records = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.LogicalRecord)
-    ]
+    logical_records = [r for r in resources.values() if isinstance(r, model.LogicalRecord)]
     assert len(logical_records) == 1
     lr = logical_records[0]
-    # Check relationships via proxied property
     assert len(lr.has_InstanceVariable) == 67
 
-    data_structures = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.DataStructure)
-    ]
+    data_structures = [r for r in resources.values() if isinstance(r, model.DataStructure)]
     assert len(data_structures) == 1
     ds = data_structures[0]
-    # Check relationships via proxied property names from model_1_0_0
     assert len(ds.has_ComponentPosition) == 67
 
     # Convert to graph
@@ -100,51 +92,43 @@ def test_nes1948_to_cdif_native():
     assert isinstance(resources, dict)
 
     # InstanceVariables
-    instance_vars = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.InstanceVariable)
-    ]
+    instance_vars = [r for r in resources.values() if isinstance(r, model.InstanceVariable)]
     print(f"DEBUG: Found {len(instance_vars)} instance variables")
-    print(f"DEBUG: IDs: {[getattr(r.resource, 'id', 'NO_ID') for r in instance_vars]}")
+    print(f"DEBUG: IDs: {[getattr(r, 'id', 'NO_ID') for r in instance_vars]}")
     assert len(instance_vars) == 67
 
     # ValueDomains
-    sub_vds = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.SubstantiveValueDomain)
-    ]
+    sub_vds = [r for r in resources.values() if isinstance(r, model.SubstantiveValueDomain)]
     vars_with_cats = [v for v in cb.search_variables() if v.n_catgry > 0]
     assert len(sub_vds) == len(vars_with_cats)
 
     # CodeLists
-    code_lists = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.CodeList)]
+    code_lists = [r for r in resources.values() if isinstance(r, model.CodeList)]
     assert len(code_lists) == len(vars_with_cats)
 
     # Codes
-    codes = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.Code)]
+    codes = [r for r in resources.values() if isinstance(r, model.Code)]
     total_cats = sum(v.n_catgry for v in cb.search_variables())
     assert len(codes) == total_cats
 
     # Categories
-    categories = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.Category)]
+    categories = [r for r in resources.values() if isinstance(r, model.Category)]
     assert len(categories) == total_cats
 
     # Notations
-    notations = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.Notation)]
+    notations = [r for r in resources.values() if isinstance(r, model.Notation)]
     assert len(notations) == total_cats
 
     # DataSets
-    datasets = [r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.DataSet)]
+    datasets = [r for r in resources.values() if isinstance(r, model.DataSet)]
     assert len(datasets) == 1
 
     # Check relationships
-    logical_records = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.LogicalRecord)
-    ]
+    logical_records = [r for r in resources.values() if isinstance(r, model.LogicalRecord)]
     lr = logical_records[0]
     assert len(lr.has_InstanceVariable) == 67
 
-    data_structures = [
-        r for r in resources.values() if hasattr(r, "resource") and isinstance(r.resource, model.DataStructure)
-    ]
+    data_structures = [r for r in resources.values() if isinstance(r, model.DataStructure)]
     ds = data_structures[0]
     assert len(ds.has_ComponentPosition) == 67
 
